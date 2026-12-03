@@ -15,7 +15,7 @@
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
 
     <script>
       window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]] }, svg: { fontCache: "global" } };
@@ -42,29 +42,35 @@
         <section class="research-head">
           <h1>Research</h1>
           <p class="lede">
-            Computational astrophysics student at the University of Bath. Interests: galaxy dynamics,
-            galactic cores, and SMBH interactions.
+            I work on multiscale problems in computational astrophysics: what happens inside a single
+            cloud sets what the galaxy does, and the galaxy sets the conditions inside the next
+            cloud. I want to build simulations that carry gas dynamics, chemistry and radiation
+            together, and check what they predict against observations.
           </p>
         </section>
 
         <article class="thesis" aria-labelledby="thesis-title">
           <div class="thesis__body">
-            <p class="kicker">Masters thesis</p>
+            <p class="kicker">Masters thesis · 2026–27</p>
             <h2 class="thesis__title" id="thesis-title">
-              Molecular hydrogen in dwarf galaxy simulations
+              Molecular hydrogen in dwarf galaxies
             </h2>
             <p>
-              Dwarf galaxies are testbeds for multi-scale galactic events, from single supernovae to
-              whole-halo processes such as ram stripping. This project uses
-              <a href="https://edge-simulation.github.io" target="_blank" rel="noopener"
-                >EDGE (Engineering Dwarfs at Galaxy Formation's Edge)</a
-              >
-              data to analyse the distribution of molecular hydrogen in dwarf galaxies.
+              Dwarf galaxies hold their gas at metallicities where the standard conversion from CO
+              luminosity to molecular gas, $\alpha_{\text{CO}}$, is least constrained, and that
+              conversion is the largest single uncertainty in any molecular gas mass measured in one.
+              This project takes the
+              <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
+              zoom simulations of isolated dwarfs and asks how much H<sub>2</sub> they really hold.
             </p>
             <p>
-              The aim is to calibrate the $\alpha_{\text{CO}}$ conversion parameter, so that
-              observational campaigns can estimate the molecular hydrogen content of dwarf galaxies
-              more accurately.
+              The runs carry their own H<sub>2</sub> chemistry. To test it, the dense gas in each
+              output is post-processed through CLOUDY C25 as a slab per cell, with that cell's own
+              abundances, two dust laws and a shielding treatment for the Lyman&ndash;Werner band
+              that started as a stochastic ray march through the run and became a one-zone column
+              model once the two agreed. Summing the cells gives a molecular gas mass to compare
+              against the simulation's own, and the stellar-mass to molecular-gas relation is refit
+              over the calibrated outputs to see how far it moves.
             </p>
           </div>
 
@@ -75,19 +81,23 @@
                 <dd>University of Bath</dd>
               </div>
               <div>
+                <dt>Supervisor</dt>
+                <dd>Dr Martin Rey</dd>
+              </div>
+              <div>
                 <dt>Methods</dt>
-                <dd>EDGE simulations, H<sub>2</sub> chemistry</dd>
+                <dd>EDGE2, CLOUDY C25, pynbody, Tangos</dd>
               </div>
               <div>
                 <dt>Status</dt>
-                <dd>In progress</dd>
+                <dd>Writing up, submission January 2027</dd>
               </div>
             </dl>
             <div class="btnrow">
-              <a class="btn" href="resources/edge/MPhys_Proposal.pdf" target="_blank" rel="noopener"
+              <a class="btn" href="edge.html">Project page</a>
+              <a class="btn btn--ghost" href="resources/edge/MPhys_Proposal.pdf" target="_blank" rel="noopener"
                 >Proposal (PDF)</a
               >
-              <a class="btn btn--ghost" href="edge.html">Project page</a>
             </div>
           </aside>
         </article>
@@ -95,22 +105,36 @@
         <div class="sectionlabel">
           <h2>Projects</h2>
           <span class="rule" aria-hidden="true"></span>
-          <span class="count">02</span>
+          <span class="count">04</span>
         </div>
 
         <ul class="worklist">
           <li>
             <a href="nbt.html">
               <span class="name">NBT</span>
-              <span class="desc">N-body test in C++ using the Barnes–Hut tree algorithm.</span>
-              <span class="tag">C++</span>
+              <span class="desc">N-body tree code in C++: Barnes–Hut gravity, OpenGL viewer, HDF5 snapshots, CUDA force kernel.</span>
+              <span class="tag">C++ / CUDA</span>
             </a>
           </li>
           <li>
             <a href="juliaeuler.html">
               <span class="name">JuliaEuler</span>
-              <span class="desc">Incompressible fluid solver in Julia using Chorin's projection method.</span>
+              <span class="desc">Incompressible Euler solver in Julia on a staggered grid, with Chorin's projection step.</span>
               <span class="tag">Julia</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/Xvois/CXXShockTube" target="_blank" rel="noopener">
+              <span class="name">CXXShockTube</span>
+              <span class="desc">1D Euler solver for shock tubes, Lax–Friedrichs in Cartesian and spherical geometry, checked against the exact solution.</span>
+              <span class="tag">C++</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/Xvois/JT_SIM" target="_blank" rel="noopener">
+              <span class="name">JT_SIM</span>
+              <span class="desc">Joule–Thomson coefficient of a non-ideal gas, measured from a particle ensemble rather than an equation of state.</span>
+              <span class="tag">C++</span>
             </a>
           </li>
         </ul>
