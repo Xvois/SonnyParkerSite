@@ -42,42 +42,41 @@
       </p>
 
       <p>
-        A shock tube is the standard test for a fluid code: two uniform states in a tube separated by
-        a membrane, the membrane goes, and the exact answer is a rarefaction fan, a contact
-        discontinuity and a shock, each moving at a known speed. There is no turbulence and no
-        boundary physics to argue about, so when a solver gets it wrong you can see it.
+        A shock tube is the standard test for a fluid code. Two uniform states sit in a tube with a
+        membrane between them, the membrane goes, and the exact answer is a rarefaction fan, a contact
+        discontinuity and a shock, each moving at a speed you can write down. I wrote this one for the
+        computational astrophysics unit, wanting to know how far I could get from the analytic result
+        with a scheme short enough to understand.
       </p>
 
       <h2>The scheme</h2>
       <p>
-        Conservative finite differences on a fixed grid of 100 zones with $\gamma = 1.4$ and a CFL
-        number of 0.5: 116 steps to $t = 0.2$. The flux is Lax&ndash;Friedrichs with a Rusanov
-        estimate of the maximum wave speed, which is first order in space and time and therefore
-        heavily diffusive, and that is the point of the exercise: it is the scheme you can write from
-        scratch and then measure against the exact answer. The spherical version adds the geometric
-        source term to the same update, split from the flux update with a Strang split so the
-        splitting error stays second order.
+        Conservative finite differences on 100 fixed zones with $\gamma = 1.4$ and a CFL number of 0.5,
+        which is 116 steps to $t = 0.2$. The flux is Lax&ndash;Friedrichs with a Rusanov estimate of
+        the largest wave speed. That is first order in space and time and very diffusive, and the
+        diffusion is the interesting part: there is no reconstruction to hide behind, so what comes out
+        is what the scheme really does. The spherical version adds the geometric source term to the
+        same update, Strang-split from the flux update so the splitting error stays second order.
       </p>
 
       <figure>
         <img src="resources/cxxshocktube/cxxshocktube_shock.png"
              alt="Density and velocity at t = 0.2, solver against the exact Riemann solution" />
         <figcaption>
-          Density and velocity at $t = 0.2$. The grey line is the exact Riemann solution, the blue
-          line is the solver. The wave pattern is right: the rarefaction fan on the left, the contact
-          in the middle where the density jumps and the velocity does not, the shock on the right.
-          The difference is diffusion, which is what a first-order scheme does to a discontinuity.
+          Density and velocity at $t = 0.2$. Grey is the exact Riemann solution, blue is the solver.
+          The wave pattern comes out right: rarefaction fan on the left, contact in the middle where
+          density jumps and velocity does not, shock on the right. The difference between the two
+          curves is diffusion, which is what a first-order scheme does to a discontinuity.
         </figcaption>
       </figure>
 
       <p>
-        Reading the figure is the whole test. The rarefaction head and tail sit where they should, the
-        shock arrives within about a zone of the analytic position, and the plateau values either side
-        of it match to a few per cent. What the solver cannot do is keep the discontinuities sharp:
-        density and velocity are smeared across five or six zones instead of two, and the contact is
-        the worst of the three because nothing in this scheme keeps a contact discontinuity from
-        diffusing. Pressure and internal energy come out of the same run and are in the repository's
-        output; they show the same pattern.
+        The rarefaction head and tail land where they should, the shock arrives within about a zone of
+        the analytic position, and the plateau values either side of it match to a few per cent. What
+        the scheme cannot do is keep a discontinuity sharp. Density and velocity are smeared across
+        five or six zones instead of two, and the contact is the worst of the three, because nothing
+        here stops a contact from diffusing. Pressure and internal energy come out of the same run and
+        show the same thing.
       </p>
 
       <figure>
@@ -85,26 +84,26 @@
              alt="Density profile at five output times from the same run" />
         <figcaption>
           The same run at $t = 0$, 0.05, 0.1, 0.15 and 0.2. The wave structure grows out of the
-          initial step and the smearing is already visible by the second output.
+          initial step and the smearing is visible by the second output.
         </figcaption>
       </figure>
 
-      <h2>What it does not do</h2>
+      <h2>What is wrong with it</h2>
       <p>
-        The boundaries are outflow, which is not conservative, so total mass and energy drift slightly
-        over the run. The spherical source term is short a mass flux term: it applies
-        $2\rho v/r$ to nothing, when the mass equation should carry it, and $2p/r$ to the momentum
-        equation, so the spherical case is close but not right at small radii. Both are in the
-        repository's notes. A second-order reconstruction would fix the diffusion, and a proper
-        characteristic boundary condition would fix the drift; neither is in this version, which was
-        built to learn the scheme rather than to be one.
+        Three things. The boundaries are outflow, which is not conservative, so mass and energy drift
+        slowly over the run. The spherical source term is short a mass flux term: it puts $2p/r$ into
+        the momentum equation when the mass equation should be carrying $2\rho v/r$, so the spherical
+        case is close but not right at small radii. And a first-order flux diffuses, which no amount
+        of tuning will fix. A second-order reconstruction and a proper characteristic boundary
+        condition would deal with the first and the third; neither is in this version, which exists to
+        teach me the scheme.
       </p>
 
       <h2>Running it</h2>
       <p>
-        cmake and a C++17 compiler, OpenMP if it is there. The binary solves both problems and writes
-        CSV files for each output plus the exact solution; the Python scripts in the repository plot
-        them.
+        cmake and a C++17 compiler, with OpenMP if the machine has it. The binary solves both
+        problems, writes a CSV per output plus the exact solution, and the Python scripts in the
+        repository draw the figures above.
       </p>
 
       <p>

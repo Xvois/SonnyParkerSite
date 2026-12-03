@@ -59,18 +59,18 @@
               Dwarf galaxies hold their gas at metallicities where the standard conversion from CO
               luminosity to molecular gas, $\alpha_{\text{CO}}$, is least constrained, and that
               conversion is the largest single uncertainty in any molecular gas mass measured in one.
-              This project takes the
+              My project takes the
               <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
               zoom simulations of isolated dwarfs and asks how much H<sub>2</sub> they really hold.
             </p>
             <p>
-              The runs carry their own H<sub>2</sub> chemistry. To test it, the dense gas in each
-              output is post-processed through CLOUDY C25 as a slab per cell, with that cell's own
-              abundances, two dust laws and a shielding treatment for the Lyman&ndash;Werner band
-              that started as a stochastic ray march through the run and became a one-zone column
-              model once the two agreed. Summing the cells gives a molecular gas mass to compare
-              against the simulation's own, and the stellar-mass to molecular-gas relation is refit
-              over the calibrated outputs to see how far it moves.
+              The runs carry their own H<sub>2</sub> chemistry, and I test it by post-processing the
+              dense gas in each output through CLOUDY C25: one slab per cell, at that cell's own
+              abundances, with two dust laws and a shielding treatment for the Lyman&ndash;Werner band
+              that began as a stochastic ray march through the run and became a one-zone column model
+              once the two agreed. Summing the cells gives a molecular gas mass to put next to the
+              simulation's own, and I refit the stellar-mass to molecular-gas relation over the
+              calibrated outputs to see how far it moves.
             </p>
           </div>
 

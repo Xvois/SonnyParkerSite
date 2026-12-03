@@ -36,10 +36,10 @@
     <main class="legacy">
       <h1>NBT</h1>
       <p>
-        An N-body code in C++. Particles are integrated with a leapfrog step, gravity comes from a
-        Barnes&ndash;Hut octree with an opening angle $\theta$, the tree and the particles are drawn
-        with OpenGL, and snapshots are written to HDF5 for the Python scripts in
-        <code>tools/</code> to plot.
+        An N-body code in C++, about two thousand lines. Particles move on a leapfrog step, gravity
+        comes from a Barnes&ndash;Hut octree with an opening angle $\theta$, the tree and the particles
+        are drawn with OpenGL, and snapshots go to HDF5 for the plotting scripts in
+        <code>tools/</code>.
       </p>
 
       <figure aria-labelledby="merger-title">
@@ -61,28 +61,27 @@
           </p>
         </video>
         <figcaption id="merger-title">
-          Two galaxies on a plunging orbit. 30,000 particles, 8,000 leapfrog steps, forces from the
-          tree evaluated on the GPU. The frames are rendered from the HDF5 snapshots: brightness is
-          the local particle density on a log scale, the camera drifts while the pair falls together
-          and coalesces.
+          Two galaxies on a plunging orbit: 30,000 particles, 8,000 leapfrog steps, forces from the
+          tree on the GPU. The frames are rendered from the HDF5 snapshots, with brightness following
+          the local particle density on a log scale while the camera drifts and the pair coalesces.
         </figcaption>
       </figure>
 
       <h2>The force loop on the GPU</h2>
       <p>
-        The tree walk is a chain of dependent random reads &mdash; each node visited says where to
-        read next &mdash; so moving it to CUDA is a problem of making those reads cheaper rather than
-        of doing more arithmetic per cycle. Two things did most of the work. First, the flat tree now
-        drops every octant that holds no particles, which was 64% of the 663,000 nodes in a
-        200,000-particle run. Second, a node packs into 36 bytes and stores no child index: the
-        children always sit directly behind the parent, so the walk derives the first child from the
-        index and needs a single integer to know where the subtree ends.
+        A tree walk is a chain of dependent random reads. Each node you visit tells you where to read
+        next, so putting it on a GPU is mostly a job of making those reads cheaper, and only a little
+        about arithmetic. Two changes did most of the work. The flat tree now drops every octant that
+        holds no particles, which was 64% of the 663,000 nodes in a 200,000-particle run. And a node
+        packs into 36 bytes with no child index stored, because the children always sit directly
+        behind their parent, so the walk gets the first child from the index and needs one integer to
+        know where the subtree ends.
       </p>
       <p>
         That took the kernel from 123&nbsp;ms to 68&nbsp;ms per step at 200,000 particles on an
-        RTX&nbsp;2080&nbsp;Ti, and a whole force step for that many particles now runs at about
-        0.13&nbsp;s. Below that size the tree fits in the card's L2 cache and the step gets cheap
-        quickly: 20,000 particles take about 7&nbsp;ms.
+        RTX&nbsp;2080&nbsp;Ti, and a whole force step at that size now runs in about 0.13&nbsp;s.
+        Below that the tree fits in the card's L2 cache and the step gets cheap quickly: 20,000
+        particles take about 7&nbsp;ms.
       </p>
 
       <h2>The earlier run</h2>
@@ -106,11 +105,11 @@
       </figure>
 
       <p>
-        The code is a playground rather than a research tool, and it shows where a naive Barnes&ndash;Hut
-        implementation runs out: the tree is rebuilt on the CPU every step, one particle per leaf
-        makes the tree deeper than it needs to be, and at more than a few hundred thousand particles
-        the tree build costs more than the force loop it feeds. Fixing that is a different tree, not
-        a different kernel.
+        The code is a playground, and watching it run tells you where a naive Barnes&ndash;Hut
+        implementation gives up. The tree is rebuilt on the CPU every step, one particle per leaf
+        makes it deeper than it needs to be, and past a few hundred thousand particles the build costs
+        more than the force loop it feeds. Getting past that means building the tree differently,
+        which is where this stops being a weekend project.
       </p>
       <p>
         It also taught me that cross-platform C++ toolchains are a nightmare.

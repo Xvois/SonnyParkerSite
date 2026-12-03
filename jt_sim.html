@@ -43,47 +43,46 @@
 
       <p>
         The Joule&ndash;Thomson effect is what happens to a gas pushed steadily through a plug: it
-        changes temperature without doing work on anything, and whether it heats or cools is set by
-        the sign of $\mu_{\text{JT}} = (\partial T/\partial p)_H$. For an ideal gas $\mu_{\text{JT}}$
-        is exactly zero, so every part of the effect comes from the interactions between molecules
-        &mdash; which is exactly the part an equation of state has to assume.
+        changes temperature without doing work on anything. Whether it heats or cools depends on the
+        sign of $\mu_{\text{JT}} = (\partial T/\partial p)_H$. For an ideal gas that is exactly zero,
+        so the whole effect comes from interactions between molecules, which is the part an equation
+        of state has to assume. I measured it instead.
       </p>
 
       <p>
-        This simulation skips the equation of state. It puts a few thousand particles in a box split
-        by a wall with a small slit, warms them to a Maxwell&ndash;Boltzmann distribution, and lets
-        them flow from the high-pressure side to the low-pressure side. Each particle can be ideal
-        (a hard sphere with no attraction) or a van der Waals particle with an $r^{-6}$ attraction and
-        a finite size, and the pressure and temperature are measured separately in the two chambers
-        as the flow settles. The ratio of the temperature drop to the pressure drop is the JT
-        coefficient, and running the ideal case as a control gives zero, as it should.
+        The simulation puts a few thousand particles in a box split by a wall with a slit, warms them
+        to a Maxwell&ndash;Boltzmann distribution, and lets them flow from the high pressure side to
+        the low. Particles are either ideal hard spheres or van der Waals particles with an $r^{-6}$
+        attraction and a finite size. Temperature and pressure are measured in both chambers as the
+        flow settles, and the ratio of the temperature drop to the pressure drop gives the
+        coefficient. The ideal run is the control: it has to come out at zero, which is the first
+        thing I check after any change to the code.
       </p>
 
       <h2>How it is put together</h2>
       <p>
-        Neighbour finding is a quadtree, since every particle needs the forces from nearby particles
-        and that is the whole cost of the run. Walls are line segments, so the plug, the box and the
-        slit are all the same kind of object and a particle only needs to know which segment it is
-        near. Particles that leave the box or pick up an unreasonable speed from a close encounter are
-        culled, and new particles are injected on the hot side at the rate set in the settings, which
-        is what makes the flow steady rather than a single expansion.
+        Neighbour finding is a quadtree, because every particle needs the forces from the particles
+        near it and that is where the run time goes. Walls are line segments, so the plug, the box and
+        the slit are the same kind of object and a particle only needs to know which segment it is
+        next to. Particles that leave the box, or pick up an impossible speed from a close encounter,
+        are culled, and new ones are injected on the hot side at the rate set in the settings, which
+        is what makes the flow steady instead of a single expansion.
       </p>
-
       <p>
-        A run is configured by a <code>settings.csv</code> next to the binary (or by typing the
-        parameters in when there is none), and it writes the temperature and pressure of both
-        chambers, plus the whole ensemble, once per iteration for <code>plot.py</code> to draw. The
-        interesting plot is the temperature of each chamber against time: the ideal case flattens out,
-        the van der Waals case does not.
+        A run is configured by a <code>settings.csv</code> next to the binary, or by typing the
+        parameters in when there is not one. It writes the temperature and pressure of both chambers,
+        and the whole ensemble, once per iteration for <code>plot.py</code> to draw. The plot that
+        matters is temperature against time in each chamber: the ideal case flattens out and the van
+        der Waals case keeps falling.
       </p>
 
       <h2>Why this one is fiddly</h2>
       <p>
-        The measurement is a difference of two noisy numbers, so the ensemble has to be big enough
-        that the chamber temperatures are steady, and the run has to be long enough that the flow has
-        actually reached a steady state rather than still filling the far chamber. Both of those push
-        on run time, and the quadtree is what keeps that affordable. It also has a tagged release and
-        a CITATION.cff, which is more than the other projects here can say.
+        The measurement is a difference of two noisy numbers. The ensemble has to be big enough for the
+        chamber temperatures to settle and the run long enough for the flow to reach a steady state
+        rather than still filling the far chamber, and both of those cost time. The quadtree is what
+        keeps it affordable. It is also the only project here with a tagged release and a
+        CITATION.cff, which is more than the others can say.
       </p>
 
       <p>

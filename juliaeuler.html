@@ -4,18 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JuliaEuler — Sonny Parker</title>
-    <meta name="description" content="JuliaEuler project page." />
+    <meta name="description" content="JuliaEuler: an incompressible flow solver in Julia, on a staggered grid." />
     <meta name="theme-color" content="#f6f5f1" />
-    <!-- Load stylesheet without blocking render -->
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
 
-    <!-- Preconnect to CDN and preload hero image -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preload" href="/resources/juliaeuler/example.avif" as="image">
 
-    <!-- MathJax: load async to avoid blocking rendering -->
     <script>
       window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }, svg: { fontCache: 'global' } };
     </script>
@@ -28,6 +25,8 @@
         <span class="sep">/</span>
         <a class="crumb" href="index.html">sonnyparker</a>
         <span class="sep">/</span>
+        <a class="crumb" href="research.html">research</a>
+        <span class="sep">/</span>
         <span class="current">juliaeuler</span>
       </nav>
       <nav class="navmini" aria-label="Sections">
@@ -38,32 +37,40 @@
     <main class="legacy">
       <h1>JuliaEuler</h1>
       <p>
-        JuliaEuler is an incompressible fluid dynamics solver implemented in Julia with Chorin's projection method, designed for educational purposes and experimentation with numerical methods.
-        It was developed as an exercise in modelling physical systems in Julia and exploring numerical techniques for solving partial differential equations in fluid dynamics. 
-        The project serves as a foundation for further exploration of more complex fluid dynamics simulations and numerical methods in computational physics.
+        An incompressible flow solver in Julia, written to see how much of a 3D fluid code fits in a
+        few files when the language stays out of the way. It advances the incompressible Euler
+        equations on a staggered grid with a small numerical viscosity, and every plot on this page
+        comes out of the same run that writes the HDF5 snapshots.
       </p>
       <p>
-        Chorin's projection method is an iterative algorithm used to solve the incompressible Navier-Stokes equations. The basis of the alogirthm 
-        is Helmholtz-Hodge decomposition, which allows the velocity field to be decomposed into a divergence-free component and a gradient of a scalar potential.
-        where $\mathbf{u}$ is the velocity field, $\mathbf{u}^*$ is an intermediate velocity field that does not satisfy the incompressibility condition, and $\phi$ is a scalar potential.
-        The algorithm proceeds in three main steps:
-        <ol>
-          <li>Compute the intermediate velocity field $\mathbf{u}^*$ by solving the momentum equations without the pressure term.</li>
-          <li>Solve the Poisson equation for the scalar potential $\phi$ to enforce incompressibility: $$\nabla^2 \phi = \frac{1}{\Delta t} \nabla \cdot \mathbf{u}^*$$</li>
-          <li>Update the velocity field using the computed scalar potential: $$\mathbf{u} = \mathbf{u}^* - \nabla \phi$$</li>
-        </ol>
+        Chorin's projection splits each step in two. The momentum equation is advanced without
+        pressure first, which leaves a velocity field carrying some divergence. A pressure solve then
+        finds the potential whose gradient removes it:
       </p>
       <p>
-        Julia provides simple annotations for optimisations and parallelism, which makes prototyping 
-        and testing numerical methods very easy, and the performance is often comparable to more traditional languages like C++ or Fortran without needing to write any low-level code.
+        $$\mathbf{u}^* = \mathbf{u}^n + \Delta t\,\mathbf{f}(\mathbf{u}^n), \qquad
+        \nabla^2 \phi = \frac{1}{\Delta t}\nabla \cdot \mathbf{u}^*, \qquad
+        \mathbf{u}^{n+1} = \mathbf{u}^* - \nabla \phi$$
+      </p>
+      <p>
+        The pressure solve is where the time goes, so it runs over $z$ slabs across threads and the
+        grids stay small: 70 zones a side is 343,000 cells, which is about what fits in a coffee
+        break. The time step comes from a CFL condition on the velocity field, and the sponge layers
+        on the boundaries keep the outflow from reflecting back into the box.
       </p>
       <figure>
           <picture>
             <source type="image/avif" srcset="resources/juliaeuler/example.avif">
-            <img src="resources/juliaeuler/example.avif" alt="JuliaEuler snapshot" loading="lazy">
+            <img src="resources/juliaeuler/example.avif" alt="Slices through an ABC flow simulation, coloured by speed" loading="lazy">
           </picture>
-          <figcaption>JuliaEuler — slices of a N = 343,000 (70x70x70) simulation of ABC flow, coloured by fluid velocity. Simulated on 12 CPU cores in ~ 30 minutes.</figcaption>
+          <figcaption>Slices through an ABC flow on a $70^3$ grid, coloured by fluid speed. Twelve threads, about half an hour.</figcaption>
       </figure>
+      <p>
+        There is no build step. The solver is a handful of Julia files, <code>@inbounds</code> and
+        <code>@simd</code> get the inner loops close to C, and the two visualisation scripts read the
+        snapshots back in and draw them. It is the code I reach for when I want to change the
+        discretisation and see what happens to the flow in the same afternoon.
+      </p>
       <p>
         <a href="https://github.com/xvois/JuliaEuler" target="_blank" rel="noopener noreferrer">
           View JuliaEuler on GitHub
