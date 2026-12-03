@@ -42,28 +42,30 @@
         <code>tools/</code>.
       </p>
 
-      <figure aria-labelledby="merger-title">
+      <figure aria-labelledby="dwarf-title">
         <video
           controls
           autoplay
           loop
           muted
-          poster="resources/nbt/merger-poster.jpg"
+          poster="resources/nbt/dwarf-poster.jpg"
           preload="metadata"
           playsinline
           class="responsive-video"
-          aria-label="Two galaxies merging, 30 000 particles"
+          aria-label="A dwarf companion orbiting a spiral galaxy, 25 000 particles"
         >
-          <source src="resources/nbt/merger.mp4" type="video/mp4">
-          <source src="resources/nbt/merger.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/dwarf.mp4" type="video/mp4">
+          <source src="resources/nbt/dwarf.webm" type='video/webm; codecs="vp9"'>
           <p>Your browser does not support embedded video.
-            <a href="resources/nbt/merger.mp4" download>Download merger.mp4</a>
+            <a href="resources/nbt/dwarf.mp4" download>Download dwarf.mp4</a>
           </p>
         </video>
-        <figcaption id="merger-title">
-          Two galaxies on a plunging orbit: 30,000 particles, 8,000 leapfrog steps, forces from the
-          tree on the GPU. The frames are rendered from the HDF5 snapshots, with brightness following
-          the local particle density on a log scale while the camera drifts and the pair coalesces.
+        <figcaption id="dwarf-title">
+          A galaxy with a companion at a tenth of its mass, on a plunging orbit. 25,000 particles,
+          5,000 leapfrog steps, forces evaluated on the GPU, rendered from the HDF5 snapshots with
+          brightness following the local particle density. The panel in the corner is the
+          conservation check running with the simulation: relative energy drift in orange, relative
+          momentum drift in blue, both on a log scale.
         </figcaption>
       </figure>
 
@@ -84,26 +86,48 @@
         particles take about 7&nbsp;ms.
       </p>
 
-      <h2>The earlier run</h2>
-      <figure aria-labelledby="nbt-demo-title">
-        <video
-          controls
-          preload="metadata"
-          playsinline
-          class="responsive-video"
-          aria-label="NBT simulation video, CPU version"
-        >
-          <source src="resources/nbt/example-opt.webm" type="video/webm">
-          <source src="resources/nbt/example-opt.mp4" type="video/mp4">
-          <source src="resources/nbt/example.mov" type="video/quicktime">
-          <p>Your browser does not support embedded video. You can download it directly:
-            <a href="resources/nbt/example-opt.mp4" download>Download example-opt.mp4</a> or
-            <a href="resources/nbt/example.mov" download>Download example.mov</a>
-          </p>
-        </video>
-        <figcaption id="nbt-demo-title">The first version: a "dry" galaxy merger with 10,000 particles on the CPU, recorded from the OpenGL window, 8 cores for about 20 minutes.</figcaption>
+      <h2>Conservation</h2>
+      <p>
+        A Barnes&ndash;Hut force is not exactly pairwise: a particle and the pseudo particle standing
+        in for its neighbours feel different forces, so the pair is not equal and opposite and the
+        centre of mass wanders. The fix in the code is a correction after each force evaluation, which
+        subtracts the mass weighted mean acceleration and puts the system back in its own frame. Over
+        the 5,000 steps of the run above, momentum holds to $1.4\times10^{-6}$ of its initial value.
+        Without the correction the same run drifts by $4\times10^{-3}$ in the first hundred steps.
+      </p>
+
+      <figure>
+        <img src="resources/nbt/conservation.png"
+             alt="Energy and momentum drift against time for the dwarf orbit run" />
+        <figcaption>
+          The two quantities the tests watch, from the same run. Energy drifts by 0.6% over 5,000
+          steps and momentum by $10^{-6}$; both are measured from the snapshot attributes, not from
+          the render.
+        </figcaption>
       </figure>
 
+      <p>
+        The energy error is the honest one. It is not the timestep: the drift stays at 1% whether the
+        step is 0.04 or 0.005, which the test suite shows directly. What is left is the force
+        changing discontinuously as particles cross the opening angle criterion and nodes flip between
+        being accepted as a pseudo particle and being opened. A smaller step cannot fix a noisy
+        force, so the next change is a smoother criterion, and until then the drift is a property of
+        the tree rather than of the integrator.
+      </p>
+
+      <h2>Tests</h2>
+      <p>
+        <code>tests/physics_tests.cpp</code> builds as <code>nbt_tests</code> and runs six checks on
+        the same integrator and tree the simulation uses, on the CPU or through the CUDA kernel with
+        <code>--gpu</code>. The two body orbit closes to 0.3% of the softened circular period with an
+        energy error of $10^{-5}$ over five orbits. The momentum correction is worth three orders of
+        magnitude. The tree force at $\theta = 0.2$ carries a mean per-particle error of 9% against
+        direct summation, which is high and is the thing to fix next. The numbers, the method for
+        each test and what they rule out are in
+        <a href="https://github.com/Xvois/NBT/blob/main/TESTS.md" target="_blank" rel="noopener">TESTS.md</a>.
+      </p>
+
+      <h2>Where it runs out</h2>
       <p>
         The code is a playground, and watching it run tells you where a naive Barnes&ndash;Hut
         implementation gives up. The tree is rebuilt on the CPU every step, one particle per leaf
