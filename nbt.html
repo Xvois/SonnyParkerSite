@@ -42,30 +42,31 @@
         <code>tools/</code>.
       </p>
 
-      <figure aria-labelledby="dwarf-title">
+      <figure aria-labelledby="halo-title">
         <video
           controls
           autoplay
           loop
           muted
-          poster="resources/nbt/dwarf-poster.jpg"
+          poster="resources/nbt/halo-poster.jpg"
           preload="metadata"
           playsinline
           class="responsive-video"
-          aria-label="A dwarf companion orbiting a spiral galaxy, 25 000 particles"
+          aria-label="A spiral galaxy with a dark matter halo and a dwarf companion"
         >
-          <source src="resources/nbt/dwarf.mp4" type="video/mp4">
-          <source src="resources/nbt/dwarf.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/halo.mp4" type="video/mp4">
+          <source src="resources/nbt/halo.webm" type='video/webm; codecs="vp9"'>
           <p>Your browser does not support embedded video.
-            <a href="resources/nbt/dwarf.mp4" download>Download dwarf.mp4</a>
+            <a href="resources/nbt/halo.mp4" download>Download halo.mp4</a>
           </p>
         </video>
-        <figcaption id="dwarf-title">
-          A galaxy with a companion at a tenth of its mass, on a plunging orbit. 25,000 particles,
-          5,000 leapfrog steps, forces evaluated on the GPU, rendered from the HDF5 snapshots with
-          brightness following the local particle density. The panel in the corner is the
-          conservation check running with the simulation: relative energy drift in orange, relative
-          momentum drift in blue, both on a log scale.
+        <figcaption id="halo-title">
+          A galaxy in its dark matter halo, with a companion at a tenth of its mass on a plunging
+          orbit. 18,000 star particles and 12,000 dark matter particles, 12,000 leapfrog steps out
+          to $t = 240$, forces on the GPU. Brightness follows the density of the stars; the faint
+          haze is the halo, which only contributes through gravity. The corner panel is the
+          conservation check running with the simulation, energy drift in orange and momentum in
+          blue, on a log scale.
         </figcaption>
       </figure>
 
@@ -86,6 +87,29 @@
         particles take about 7&nbsp;ms.
       </p>
 
+      <h2>Dark matter and the rotation curve</h2>
+      <p>
+        The halo is a pseudo-isothermal sphere, sampled from its own cumulative mass profile with
+        isotropic velocities at the local circular speed. It carries 5 million mass units inside
+        3,500 against 400 thousand in stars, and every star is now put on the circular orbit for the
+        total enclosed mass rather than the disc mass alone. That is what turns a self-gravitating
+        disc, which falls apart into rings, into a rotation curve that stays flat where the disc runs
+        out of mass: 111 at $r = 300$, 122 at 1,000 and 128 at 2,500, against 71 at $r = 1,000$ if the
+        dark matter is left out. The measured azimuthal speed of the disc at $r = 1,000$ is 114, close
+        enough to the circular value that the discs start near equilibrium.
+      </p>
+
+      <figure>
+        <img src="resources/nbt/rotation.png"
+             alt="Rotation curve of the initial condition with and without the dark matter" />
+        <figcaption>
+          Circular speed against radius for the initial condition. Solid blue is the whole mass,
+          dashed red is the stars alone, and the points are the disc's measured azimuthal speed in
+          its own plane. Without the halo the curve turns over inside 1,000; with it the curve is
+          flat to the edge of the halo.
+        </figcaption>
+      </figure>
+
       <h2>Conservation</h2>
       <p>
         A Barnes&ndash;Hut force is not exactly pairwise: a particle and the pseudo particle standing
@@ -100,9 +124,9 @@
         <img src="resources/nbt/conservation.png"
              alt="Energy and momentum drift against time for the dwarf orbit run" />
         <figcaption>
-          The two quantities the tests watch, from the same run. Energy drifts by 0.6% over 5,000
-          steps and momentum by $10^{-6}$; both are measured from the snapshot attributes, not from
-          the render.
+          The two quantities the tests watch, from the same run. Energy drifts by 1.3% over 12,000
+          steps and momentum by $4\times10^{-6}$; both are measured from the snapshot attributes, not
+          from the render.
         </figcaption>
       </figure>
 
