@@ -9,7 +9,7 @@
     <link rel="canonical" href="https://www.sonnyparker.co.uk/edge.html" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -38,139 +38,100 @@
     <main class="legacy">
       <h1>Molecular gas in dwarf galaxies</h1>
       <p class="note">
-        MPhys dissertation, Department of Physics, University of Bath, 2026&ndash;27. Supervisor
-        Dr Martin Rey. Submission January 2027, paper planned.
+        MPhys dissertation, University of Bath, 2026&ndash;27. Supervised by Dr Martin Rey.
       </p>
 
       <p>
-        Star formation runs on molecular gas, and in a dwarf galaxy almost none of it is visible.
-        H<sub>2</sub> has no permanent dipole moment, so the gas sits there cold and dark. Observers
-        count CO instead and convert with $M_{\rm H_2} = \alpha_{\rm CO} L_{\rm CO}$, a factor that
-        was calibrated on metal-rich spirals. Whether dwarfs are bad at forming stars, or just full of
-        gas nobody can see, depends on how far that calibration stretches. I am using the
+        Stars form out of molecular hydrogen, and molecular hydrogen is close to invisible. So
+        astronomers measure CO and convert, with $M_{\rm H_2} = \alpha_{\rm CO} L_{\rm CO}$. The
+        factor $\alpha_{\rm CO}$ was set in the Milky Way. Dwarf galaxies have a tenth of its metals or
+        less, and there the factor is anyone's guess. I am using the
         <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
-        simulations to work out how much molecular hydrogen a dwarf actually holds, and how wrong the
-        standard conversion is when you point it at one.
+        simulations to find out how much H<sub>2</sub> a dwarf really holds.
       </p>
 
-      <h2>Why the low-metallicity end is the hard end</h2>
+      <h2>Why metals matter</h2>
       <p>
-        H<sub>2</sub> forms on dust grains and ultraviolet photons destroy it, so how much survives
-        depends on how much dust there is to shield it and how deep in the cloud you look. At a tenth
-        of solar metallicity there is ten times less dust per unit gas, and CO goes before
-        H<sub>2</sub> because it is the rarer molecule, so the region where CO still traces the gas
-        shrinks to the densest cores. Down there the conversion factor is not a constant. It moves
-        with metallicity, with the radiation field and with the shape of the cloud, and published
-        calibrations differ by a factor of a few.
-      </p>
-      <p>
-        Dwarfs are where that matters, and also where the measurements are worst. The CO lines are
-        faint, the beams are larger than the galaxy, and the samples are small, so a systematic error
-        in the conversion factor looks like a result about the galaxy.
+        H<sub>2</sub> forms on dust grains, and dust also shields it from the ultraviolet light that
+        breaks it apart. With less dust, a cloud has to be much thicker before its middle turns
+        molecular.
       </p>
 
-      <h2>The simulations</h2>
+      <figure>
+        <img src="resources/edge/edge_fh2.png"
+             alt="Molecular fraction against gas surface density at four metallicities" />
+        <figcaption>
+          The fraction of a cloud's gas that is molecular, against how much gas it has per unit area,
+          from the analytic model of
+          <a href="https://doi.org/10.1088/0004-637X/709/1/308" target="_blank" rel="noopener">McKee
+          &amp; Krumholz (2010)</a>. The dots mark where half the gas is molecular: 34
+          M$_\odot$&nbsp;pc$^{-2}$ at solar metallicity, 233 at a tenth of it.
+        </figcaption>
+      </figure>
+
       <p>
-        EDGE2 is the second suite of
-        <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE</a>
-        (Engineering Dwarfs at Galaxy Formation's Edge), run from Surrey with Durham and Lund. The
-        targets are isolated dwarfs with halo masses of $10^{8}$&ndash;$10^{10}$ M$_\odot$ and stellar
-        masses of $10^{5}$&ndash;$10^{7}$ M$_\odot$, zoomed out of a 100 Mpc$^{3}$ box, refined to
-        3 pc in the gas and integrated with RAMSES on DiRAC. Star particles form out of dense cold gas
-        with a Kroupa IMF, and winds and supernovae put energy and metals back into the gas around
-        them.
-      </p>
-      <p>
-        Every target keeps its full merger history, so the dwarf I end up looking at grew inside a
-        &Lambda;CDM universe instead of being drawn by hand. The suite gives a series of outputs per
-        halo rather than one snapshot at $z = 0$, which matters here: I need to know whether an answer
-        holds across the series or only at the last output.
+        CO needs more shielding than H<sub>2</sub> does, so it goes first. In a metal-poor cloud a lot
+        of the H<sub>2</sub> sits where there is no CO to see it, and $\alpha_{\rm CO}$ goes up. Everyone
+        agrees on that much. How fast it goes up is the open question.
       </p>
 
-      <h2>What the project does</h2>
+      <figure>
+        <img src="resources/edge/edge_alphaco.png"
+             alt="Five published fits of the CO-to-H2 conversion factor against oxygen abundance" />
+        <figcaption>
+          Five published fits of $\alpha_{\rm CO}$ against oxygen abundance, each drawn only over the
+          range it was fitted to. They agree near solar and spread by more than a factor of ten below
+          a third of it. Bolatto et al. is drawn for clouds of 100 M$_\odot$&nbsp;pc$^{-2}$ and
+          Accurso et al. for galaxies on the star-forming main sequence. The papers use different
+          metallicity scales, which can shift a curve sideways by about 0.2.
+        </figcaption>
+      </figure>
+
+      <h2>What I do</h2>
       <p>
-        The runs evolve gas, star formation and feedback, and they carry their own H<sub>2</sub>
-        chemistry, which is a sub-grid model with a handful of parameters. I want to know how well
-        that model does at low metallicity, so I run the same gas through
-        <a href="https://www.nublado.org" target="_blank" rel="noopener">CLOUDY C25</a>, which solves
-        the chemistry and the transfer together, and compare the two cell by cell.
+        EDGE2 follows isolated dwarfs from the early universe to today at 3&nbsp;pc resolution, and
+        it tracks its own H<sub>2</sub> with a simplified chemistry. I take the dense gas from each
+        output, solve it again in full with
+        <a href="https://www.nublado.org" target="_blank" rel="noopener">CLOUDY</a>, one cell at a time,
+        and compare the two answers.
       </p>
 
-      <ol>
-        <li>
-          Take one output and keep the cells inside the effective radius with
-          n<sub>H</sub> &ge; 1 cm<sup>&minus;3</sup>. That is of order 2,700 cells per output. Below the
-          threshold the gas is too diffuse to carry molecules and the slab would only tell me about
-          the threshold.
-        </li>
-        <li>
-          Write a CLOUDY slab for each cell, using that cell's own C, N, O, Mg, Al and Si, with the
-          gas mass taken as the total minus the grains, under the radiation field the run sees.
-        </li>
-        <li>
-          Run every slab twice, once with dust following the gas-phase metallicity linearly and once
-          with dust from
-          <a href="https://ui.adsabs.harvard.edu/abs/2014A%26A...563A..31R/abstract" target="_blank"
-            rel="noopener">R&eacute;my-Ruyer et al. (2014)</a>. At these metallicities the two disagree
-          by a factor of a few, and the answer follows the dust.
-        </li>
-        <li>
-          Get the Lyman&ndash;Werner column for each cell by marching rays through the run. That is
-          accurate and far too slow to repeat for every output, so a one-zone column model took over
-          once the two agreed, and the cheap version is what lets the whole series be processed.
-        </li>
-        <li>
-          Sum the cells into a molecular gas mass, put it next to the value the simulation carries,
-          and refit the stellar-mass to molecular-gas relation with the correction applied.
-        </li>
-      </ol>
+      <figure>
+          <svg class="pipeline" viewBox="0 0 680 132" role="img" aria-label="Pipeline: EDGE2 output, dense gas cells, shielding column, a CLOUDY slab per cell, and the summed H2 mass compared with the simulation's own">
+            <g transform="translate(0,8)"><rect width="124" height="112" rx="8"/><text class="n" x="12" y="24">1</text><text class="t" x="12" y="52">EDGE2 output</text><text class="s" x="12" y="76">gas cells, stars</text><text class="s" x="12" y="94">and their light</text></g>
+            <path class="arrow" d="M126 64 h10 m-4 -4 l4 4 l-4 4"/>
+            <g transform="translate(139,8)"><rect width="124" height="112" rx="8"/><text class="n" x="12" y="24">2</text><text class="t" x="12" y="52">Dense gas</text><text class="s" x="12" y="76">cells above 1 cm⁻³</text><text class="s" x="12" y="94">in the galaxy</text></g>
+            <path class="arrow" d="M265 64 h10 m-4 -4 l4 4 l-4 4"/>
+            <g transform="translate(278,8)"><rect width="124" height="112" rx="8"/><text class="n" x="12" y="24">3</text><text class="t" x="12" y="52">Shielding</text><text class="s" x="12" y="76">rays marched through</text><text class="s" x="12" y="94">the run, then a model</text></g>
+            <path class="arrow" d="M404 64 h10 m-4 -4 l4 4 l-4 4"/>
+            <g transform="translate(417,8)"><rect width="124" height="112" rx="8"/><text class="n" x="12" y="24">4</text><text class="t" x="12" y="52">CLOUDY</text><text class="s" x="12" y="76">one slab per cell,</text><text class="s" x="12" y="94">two dust laws</text></g>
+            <path class="arrow" d="M543 64 h10 m-4 -4 l4 4 l-4 4"/>
+            <g transform="translate(556,8)"><rect width="124" height="112" rx="8"/><text class="n" x="12" y="24">5</text><text class="t" x="12" y="52">H₂ mass</text><text class="s" x="12" y="76">set against the</text><text class="s" x="12" y="94">run's own value</text></g>
+          </svg>
+        <figcaption>
+          The pipeline, run over every output in the series. About 2,700 cells per output pass the
+          density cut.
+        </figcaption>
+      </figure>
 
-      <h2>What the dissertation will contain</h2>
       <p>
-        Four results, ordered by how much each one leans on the assumptions. The first is a molecular
-        gas field for every output, computed from the transfer rather than from the sub-grid model,
-        with both dust laws and both shielding treatments run so that the spread is visible.
-      </p>
-      <p>
-        The second is the comparison between that field and the one the simulation carries, cell by
-        cell, which is where the sub-grid model either holds or it does not. The third is the
-        conversion factor the two fields imply: where the same gas gives a different H<sub>2</sub>
-        mass under the two treatments, the ratio is what a low-metallicity $\alpha_{\rm CO}$ has to
-        absorb, and that is the number an observer would use. The fourth is the stellar-mass to
-        molecular-gas relation refit over the calibrated outputs with its scatter, because a fit that
-        moves with the dust law by more than its own scatter has not settled down yet.
+        Two inputs drive most of the answer: how much dust there is, and how much column each cell
+        hides behind. So every slab runs with two dust laws, one linear in metallicity and one from
+        <a href="https://doi.org/10.1051/0004-6361/201322803" target="_blank" rel="noopener">R&eacute;my-Ruyer
+        et al. (2014)</a>. The shielding comes from rays marched through the simulation. That is slow,
+        so once a one-zone model matched it, the one-zone model took over the full series.
       </p>
 
-      <h2>What has to be checked first</h2>
+      <h2>What comes out</h2>
       <p>
-        I have three tests to pass before any of that counts. The ray-marched shielding has to agree
-        with the one-zone column model, and it does across the columns these runs contain, which is
-        the only reason the cheap version is allowed near the series. Each slab has to be converged in
-        its own settings, the stopping column, the zone count and the cosmic ray rate, or the
-        comparison measures my slab setup instead of the gas. And the answer has to survive a change
-        in the cell threshold, since 1 cm<sup>&minus;3</sup> is a choice I made rather than something
-        the gas knows about. All three are tests against a limit I can compute, so a failure tells me
-        something about the method.
-      </p>
-
-      <h2>Why it matters for observations</h2>
-      <p>
-        Every molecular gas mass in a low-metallicity dwarf carries $\alpha_{\rm CO}$, and that
-        calibration is one of the things wide-field CO surveys keep tripping over. If the factor moves
-        with the dust law by a factor of a few, then part of the scatter in every dwarf scaling
-        relation is a conversion problem rather than a statement about the galaxies.
-      </p>
-
-      <h2>Tools</h2>
-      <p>
-        CLOUDY C25 does the transfer. pynbody and Tangos read the runs, HDF5 holds the snapshots, and
-        the rest is Python. The slabs run as a batch over the cells, and the same code goes over every
-        output in the series, so changing the method means a rerun rather than a rewrite.
+        An H<sub>2</sub> mass for every output, worked out from the physics instead of the
+        simulation's shortcut, set against the simulation's own number. The gap between the two is
+        what a low-metallicity $\alpha_{\rm CO}$ has to account for.
       </p>
 
       <p class="note">
+        The results are not public yet; a paper with Dr Rey is planned.
         Proposal: <a href="resources/edge/MPhys_Proposal.pdf" target="_blank" rel="noopener">PDF</a>.
-        The analysis code and the results are not public yet; a paper is planned with Dr Rey.
       </p>
 
       <footer class="foot">

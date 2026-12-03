@@ -897,3 +897,34 @@ figure img { display: block; max-width: 100%; height: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Grid of small clips under a project's main video */
+.videogrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.1rem;
+  margin: 1.4rem 0 2rem;
+}
+
+.videogrid figure { margin: 0; }
+
+.videogrid video {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #04060c;
+}
+
+.videogrid figcaption {
+  margin-top: .45rem;
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Step diagram on the EDGE page */
+.pipeline { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.pipeline rect { fill: color-mix(in srgb, var(--paper) 70%, #fff); stroke: var(--rule); }
+.pipeline .n { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+.pipeline .t { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.pipeline .s { font-size: 11.5px; fill: var(--muted); }
+.pipeline .arrow { fill: none; stroke: var(--muted); stroke-width: 1.3; }

@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -35,139 +35,153 @@
     </header>
     <main class="legacy">
       <h1>NBT</h1>
-      <p>
-        An N-body code in C++, about two thousand lines. Particles move on a leapfrog step, gravity
-        comes from a Barnes&ndash;Hut octree with an opening angle $\theta$, the tree and the particles
-        are drawn with OpenGL, and snapshots go to HDF5 for the plotting scripts in
-        <code>tools/</code>.
+      <p class="note">
+        N-body code in C++ and CUDA. Barnes&ndash;Hut gravity with every step on the GPU, a leapfrog
+        integrator, an OpenGL viewer and HDF5 snapshots.
       </p>
 
-      <figure aria-labelledby="halo-title">
-        <video
-          controls
-          autoplay
-          loop
-          muted
-          poster="resources/nbt/halo-poster.jpg"
-          preload="metadata"
-          playsinline
-          class="responsive-video"
-          aria-label="A spiral galaxy with a dark matter halo and a dwarf companion"
-        >
-          <source src="resources/nbt/halo.mp4" type="video/mp4">
-          <source src="resources/nbt/halo.webm" type='video/webm; codecs="vp9"'>
-          <p>Your browser does not support embedded video.
-            <a href="resources/nbt/halo.mp4" download>Download halo.mp4</a>
-          </p>
+      <figure>
+        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/nbt/nbt-merger-poster.jpg"
+               class="responsive-video" aria-label="Two spiral galaxies falling together and merging">
+          <source src="resources/nbt/nbt-merger.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/nbt-merger.mp4" type="video/mp4">
         </video>
-        <figcaption id="halo-title">
-          A galaxy in its dark matter halo, with a companion at a tenth of its mass on a plunging
-          orbit. 18,000 star particles and 12,000 dark matter particles, 12,000 leapfrog steps out
-          to $t = 240$, forces on the GPU. Brightness follows the density of the stars; the faint
-          haze is the halo, which only contributes through gravity. The corner panel is the
-          conservation check running with the simulation, energy drift in orange and momentum in
-          blue, on a log scale.
+        <figcaption>
+          Two equal spiral galaxies, each in its own dark matter halo, fall together and merge.
+          24,000 star particles and 16,000 dark matter particles over 8,000 steps; the dark matter is
+          simulated but not drawn. Each galaxy first runs on its own for 60 time units, so it has
+          settled before the two meet. The middle section is slowed down. Energy holds to
+          $1.3\times10^{-5}$ over the run and momentum to $7\times10^{-6}$.
         </figcaption>
       </figure>
 
-      <h2>The force loop on the GPU</h2>
       <p>
-        A tree walk is a chain of dependent random reads. Each node you visit tells you where to read
-        next, so putting it on a GPU is mostly a job of making those reads cheaper, and only a little
-        about arithmetic. Two changes did most of the work. The flat tree now drops every octant that
-        holds no particles, which was 64% of the 663,000 nodes in a 200,000-particle run. And a node
-        packs into 36 bytes with no child index stored, because the children always sit directly
-        behind their parent, so the walk gets the first child from the index and needs one integer to
-        know where the subtree ends.
-      </p>
-      <p>
-        That took the kernel from 123&nbsp;ms to 68&nbsp;ms per step at 200,000 particles on an
-        RTX&nbsp;2080&nbsp;Ti, and a whole force step at that size now runs in about 0.13&nbsp;s.
-        Below that the tree fits in the card's L2 cache and the step gets cheap quickly: 20,000
-        particles take about 7&nbsp;ms.
+        Each step, NBT puts every particle into an octree: a box around everything, split into eight
+        smaller boxes, again and again, until each box holds one particle. To find the pull on a
+        particle it walks the tree, and a box that is far enough away counts as one particle at its
+        centre of mass. That turns $N^2$ pairs into roughly $N \log N$. How far is far enough is set
+        by the opening angle $\theta$; NBT uses 0.2.
       </p>
 
-      <h2>Dark matter and the rotation curve</h2>
+      <h2>All of it on the GPU</h2>
       <p>
-        The halo is a pseudo-isothermal sphere, sampled from its own cumulative mass profile with
-        isotropic velocities at the local circular speed. It carries 5 million mass units inside
-        3,500 against 400 thousand in stars, and every star is now put on the circular orbit for the
-        total enclosed mass rather than the disc mass alone. That is what turns a self-gravitating
-        disc, which falls apart into rings, into a rotation curve that stays flat where the disc runs
-        out of mass: 111 at $r = 300$, 122 at 1,000 and 128 at 2,500, against 71 at $r = 1,000$ if the
-        dark matter is left out. The measured azimuthal speed of the disc at $r = 1,000$ is 114, close
-        enough to the circular value that the discs start near equilibrium.
+        The first GPU version only did the walk. The CPU built the tree, packed it into an array, sent
+        it over and waited. Then the tree build moved across. Every particle gets a 63-bit key from
+        its position, the keys are sorted, and each box in the tree is one run of keys that share a
+        prefix, so the boxes can be written straight into the array the walk reads.
+      </p>
+      <p>
+        That still left the card idle for part of every step, while the CPU moved the particles and
+        copied them back and forth. Now the particles stay on the GPU for the whole run. The kick, the
+        drift, the tree and the momentum correction all happen there, and the CPU only picks the time
+        step and fetches the particles when a snapshot is due. The card is busy 97% of the time.
+      </p>
+      <p>
+        The walk changed as well. Particles are walked 32 at a time, in key order, so the 32 sit close
+        together. A box is opened if any one of them needs it opened, which keeps all 32 on the same
+        path through the tree and lets them share every load. Some of them then sum a box's children
+        where the box alone would have done, so their force gets slightly more accurate, not less.
+        With both changes a step is four to six times faster from 100,000 particles up, and the test
+        suite, with its energy sums moved to the GPU too, runs in 15 seconds instead of twelve minutes.
+      </p>
+
+      <figure>
+        <img src="resources/nbt/nbt_timing.png"
+             alt="Time per step against particle count for three versions of the code" />
+        <figcaption>
+          Time per step on an RTX&nbsp;2080&nbsp;Ti, 60 steps per point. At 400,000 particles a step
+          takes 54&nbsp;ms with everything on the GPU, 319&nbsp;ms with only the tree build and the
+          walk there, and 759&nbsp;ms with the tree built on the CPU.
+        </figcaption>
+      </figure>
+
+      <h2>A bug the tests found</h2>
+      <p>
+        When I checked the new tree against the old one, they disagreed, and the old one was wrong.
+        Packing the tree for the GPU worked out each leaf's centre of mass as position times mass,
+        divided by mass. In single precision that moves the point slightly, so the walk found every
+        particle a hair away from itself and added a pull towards that point. It was behind a
+        problem I had blamed on the tree itself: the force was 9% off from a direct sum, and
+        energy drifted by 1% whatever the timestep. A leaf now copies its particle's position exactly.
+        The force error at $\theta = 0.2$ dropped to 0.02%, and energy now holds to $10^{-5}$ in the
+        tests and over the merger above.
+      </p>
+
+      <figure>
+        <img src="resources/nbt/nbt_conservation.png"
+             alt="Largest energy and momentum drift so far against time for the merger run" />
+        <figcaption>
+          The largest energy and momentum error reached so far in the merger run, read from the
+          snapshot files. Most of it comes in the first few time units. The small steps after that
+          line up with the close passes at $t = 59$ and 80, when the particles are packed most
+          tightly. With the bug, an earlier version of this run ended 1.8% off.
+        </figcaption>
+      </figure>
+
+      <h2>Dark matter</h2>
+      <p>
+        Each galaxy can sit in a dark matter halo, a pseudo-isothermal sphere drawn from its own mass
+        profile. The starting speeds come from one force calculation of the whole system. Stars get the
+        circular speed that matches the pull they feel, dark matter included, plus enough random
+        motion to keep the disc stable. The halo particles get random speeds from the Jeans equation
+        in the same potential. The halo is what keeps the rotation curve flat where the stars run out.
       </p>
 
       <figure>
         <img src="resources/nbt/rotation.png"
              alt="Rotation curve of the initial condition with and without the dark matter" />
         <figcaption>
-          Circular speed against radius for the initial condition. Solid blue is the whole mass,
-          dashed red is the stars alone, and the points are the disc's measured azimuthal speed in
-          its own plane. Without the halo the curve turns over inside 1,000; with it the curve is
-          flat to the edge of the halo.
+          Circular speed against radius at the start of the dark matter run below. Solid blue is all
+          the mass and dashed red is the stars alone. The points are how fast the disc actually turns:
+          slower than the circular speed, most of all near the centre, where random motion holds the
+          stars up. Without the halo the circular speed at $r = 2{,}500$ would be half as large.
         </figcaption>
       </figure>
 
-      <h2>Conservation</h2>
-      <p>
-        A Barnes&ndash;Hut force is not exactly pairwise: a particle and the pseudo particle standing
-        in for its neighbours feel different forces, so the pair is not equal and opposite and the
-        centre of mass wanders. The fix in the code is a correction after each force evaluation, which
-        subtracts the mass weighted mean acceleration and puts the system back in its own frame. Over
-        the 5,000 steps of the run above, momentum holds to $1.4\times10^{-6}$ of its initial value.
-        Without the correction the same run drifts by $4\times10^{-3}$ in the first hundred steps.
-      </p>
-
-      <figure>
-        <img src="resources/nbt/conservation.png"
-             alt="Energy and momentum drift against time for the dwarf orbit run" />
-        <figcaption>
-          The two quantities the tests watch, from the same run. Energy drifts by 1.3% over 12,000
-          steps and momentum by $4\times10^{-6}$; both are measured from the snapshot attributes, not
-          from the render.
-        </figcaption>
-      </figure>
-
-      <p>
-        The energy error is the honest one. It is not the timestep: the drift stays at 1% whether the
-        step is 0.04 or 0.005, which the test suite shows directly. What is left is the force
-        changing discontinuously as particles cross the opening angle criterion and nodes flip between
-        being accepted as a pseudo particle and being opened. A smaller step cannot fix a noisy
-        force, so the next change is a smoother criterion, and until then the drift is a property of
-        the tree rather than of the integrator.
-      </p>
-
-      <h2>Tests</h2>
-      <p>
-        <code>tests/physics_tests.cpp</code> builds as <code>nbt_tests</code> and runs six checks on
-        the same integrator and tree the simulation uses, on the CPU or through the CUDA kernel with
-        <code>--gpu</code>. The two body orbit closes to 0.3% of the softened circular period with an
-        energy error of $10^{-5}$ over five orbits. The momentum correction is worth three orders of
-        magnitude. The tree force at $\theta = 0.2$ carries a mean per-particle error of 9% against
-        direct summation, which is high and is the thing to fix next. The numbers, the method for
-        each test and what they rule out are in
-        <a href="https://github.com/Xvois/NBT/blob/main/TESTS.md" target="_blank" rel="noopener">TESTS.md</a>.
-      </p>
-
-      <h2>Where it runs out</h2>
-      <p>
-        The code is a playground, and watching it run tells you where a naive Barnes&ndash;Hut
-        implementation gives up. The tree is rebuilt on the CPU every step, one particle per leaf
-        makes it deeper than it needs to be, and past a few hundred thousand particles the build costs
-        more than the force loop it feeds. Getting past that means building the tree differently,
-        which is where this stops being a weekend project.
-      </p>
-      <p>
-        It also taught me that cross-platform C++ toolchains are a nightmare.
-      </p>
+      <h2>More runs</h2>
+      <div class="videogrid">
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/nbt/nbt-tree-poster.jpg"
+               class="responsive-video" aria-label="The octree built over one frozen step and the walk for one star">
+          <source src="resources/nbt/nbt-tree.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/nbt-tree.mp4" type="video/mp4">
+        </video>
+          <figcaption>
+            One step frozen. The tree is built box by box, then the walk for one star: orange boxes
+            count as one particle each, blue lines are stars summed one by one.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/nbt/nbt-darkmatter-poster.jpg"
+               class="responsive-video" aria-label="The same galaxy run with and without its dark matter halo">
+          <source src="resources/nbt/nbt-darkmatter.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/nbt-darkmatter.mp4" type="video/mp4">
+        </video>
+          <figcaption>
+            The same 20,000 stars at the same starting speeds, with the halo and without it. Without
+            it the stars move too fast to be held, and the radius that holds 90% of them grows from
+            860 to 4,400. With it, the radius stays near 900.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/nbt/nbt-companion-poster.jpg"
+               class="responsive-video" aria-label="A companion with a tenth of the mass falls into a disc galaxy">
+          <source src="resources/nbt/nbt-companion.webm" type='video/webm; codecs="vp9"'>
+          <source src="resources/nbt/nbt-companion.mp4" type="video/mp4">
+        </video>
+          <figcaption>
+            A companion with a tenth of the mass falls in on a plunging orbit and is pulled into
+            streams around the disc. 35,000 particles, 10,000 steps.
+          </figcaption>
+        </figure>
+      </div>
 
       <p>
-        <a href="https://github.com/Xvois/NBT" target="_blank" rel="noopener noreferrer">
-          View NBT on GitHub
-        </a>
+        The tests are in <code>tests/physics_tests.cpp</code>, with the numbers and what each one rules
+        out in <code>TESTS.md</code>.
+        <a href="https://github.com/Xvois/NBT" target="_blank" rel="noopener noreferrer">View NBT on GitHub</a>.
       </p>
+
       <footer class="foot">
         <span><a href="mailto:contact@sonnyparker.co.uk">contact@sonnyparker.co.uk</a></span>
         <span><a href="research.html">← Research</a></span>

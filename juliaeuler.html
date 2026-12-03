@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preload" href="/resources/juliaeuler/example.avif" as="image">
@@ -37,15 +37,15 @@
     <main class="legacy">
       <h1>JuliaEuler</h1>
       <p>
-        An incompressible flow solver in Julia, written to see how much of a 3D fluid code fits in a
-        few files when the language stays out of the way. It advances the incompressible Euler
-        equations on a staggered grid with a small numerical viscosity, and every plot on this page
-        comes out of the same run that writes the HDF5 snapshots.
+        An incompressible flow solver in Julia. I wrote it to see how small a 3D fluid code could be
+        when the language does not get in the way. It solves the incompressible Euler equations on a
+        staggered grid with a little numerical viscosity, and every plot here comes from the same run
+        that writes the HDF5 snapshots.
       </p>
       <p>
-        Chorin's projection splits each step in two. The momentum equation is advanced without
-        pressure first, which leaves a velocity field carrying some divergence. A pressure solve then
-        finds the potential whose gradient removes it:
+        Each step uses Chorin's projection. First the momentum equation is advanced without pressure,
+        which leaves some divergence in the velocity field. Then a pressure solve finds the potential
+        whose gradient removes it:
       </p>
       <p>
         $$\mathbf{u}^* = \mathbf{u}^n + \Delta t\,\mathbf{f}(\mathbf{u}^n), \qquad
@@ -53,10 +53,10 @@
         \mathbf{u}^{n+1} = \mathbf{u}^* - \nabla \phi$$
       </p>
       <p>
-        The pressure solve is where the time goes, so it runs over $z$ slabs across threads and the
-        grids stay small: 70 zones a side is 343,000 cells, which is about what fits in a coffee
-        break. The time step comes from a CFL condition on the velocity field, and the sponge layers
-        on the boundaries keep the outflow from reflecting back into the box.
+        Most of the time goes into the pressure solve, so it is split into slabs in $z$ across threads
+        and the grids are kept small: 70 zones a side, or 343,000 cells. The time step comes from a
+        CFL condition on the velocity, and sponge layers at the boundaries stop the outflow reflecting
+        back into the box.
       </p>
       <figure>
           <picture>
@@ -66,10 +66,10 @@
           <figcaption>Slices through an ABC flow on a $70^3$ grid, coloured by fluid speed. Twelve threads, about half an hour.</figcaption>
       </figure>
       <p>
-        There is no build step. The solver is a handful of Julia files, <code>@inbounds</code> and
-        <code>@simd</code> get the inner loops close to C, and the two visualisation scripts read the
-        snapshots back in and draw them. It is the code I reach for when I want to change the
-        discretisation and see what happens to the flow in the same afternoon.
+        There is no build step. The solver is a few Julia files, the macros <code>@inbounds</code> and
+        <code>@simd</code> bring the inner loops close to C speed, and two scripts read the snapshots
+        back and draw them. I use it when I want to change the discretisation and see what it does to
+        the flow the same afternoon.
       </p>
       <p>
         <a href="https://github.com/xvois/JuliaEuler" target="_blank" rel="noopener noreferrer">

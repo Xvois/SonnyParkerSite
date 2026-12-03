@@ -15,7 +15,7 @@
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 
     <script>
       window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]] }, svg: { fontCache: "global" } };
@@ -42,10 +42,11 @@
         <section class="research-head">
           <h1>Research</h1>
           <p class="lede">
-            I work on multiscale problems in computational astrophysics: what happens inside a single
-            cloud sets what the galaxy does, and the galaxy sets the conditions inside the next
-            cloud. I want to build simulations that carry gas dynamics, chemistry and radiation
-            together, and check what they predict against observations.
+            I work on problems in computational astrophysics where the small scales and the large
+            ones depend on each other. What happens inside one gas cloud changes the galaxy around it,
+            and the galaxy then sets the conditions for the next cloud. I want to build simulations
+            that follow the gas, its chemistry and its radiation together, and test them against what
+            telescopes see.
           </p>
         </section>
 
@@ -56,21 +57,20 @@
               Molecular hydrogen in dwarf galaxies
             </h2>
             <p>
-              Dwarf galaxies hold their gas at metallicities where the standard conversion from CO
-              luminosity to molecular gas, $\alpha_{\text{CO}}$, is least constrained, and that
-              conversion is the largest single uncertainty in any molecular gas mass measured in one.
-              My project takes the
+              Astronomers weigh the molecular gas in a galaxy by measuring CO and multiplying by a
+              conversion factor, $\alpha_{\text{CO}}$. In dwarf galaxies, which have few metals, that
+              factor is poorly known, and it is the largest uncertainty in any molecular gas mass
+              measured in one. My project uses the
               <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
-              zoom simulations of isolated dwarfs and asks how much H<sub>2</sub> they really hold.
+              simulations of isolated dwarfs to work out how much H<sub>2</sub> they really hold.
             </p>
             <p>
-              The runs carry their own H<sub>2</sub> chemistry, and I test it by post-processing the
-              dense gas in each output through CLOUDY C25: one slab per cell, at that cell's own
-              abundances, with two dust laws and a shielding treatment for the Lyman&ndash;Werner band
-              that began as a stochastic ray march through the run and became a one-zone column model
-              once the two agreed. Summing the cells gives a molecular gas mass to put next to the
-              simulation's own, and I refit the stellar-mass to molecular-gas relation over the
-              calibrated outputs to see how far it moves.
+              The simulations track their own H<sub>2</sub>. I check it by running the dense gas from
+              each output through CLOUDY C25, one slab per cell at that cell's own abundances, with two
+              dust laws. The shielding from Lyman&ndash;Werner light came first from rays marched
+              through the simulation, then from a cheaper one-zone model once the two agreed. Adding up
+              the cells gives a molecular gas mass to set beside the simulation's own, and I refit the
+              relation between stellar mass and molecular gas mass to see how far it moves.
             </p>
           </div>
 
@@ -105,14 +105,14 @@
         <div class="sectionlabel">
           <h2>Projects</h2>
           <span class="rule" aria-hidden="true"></span>
-          <span class="count">04</span>
+          <span class="count">03</span>
         </div>
 
         <ul class="worklist">
           <li>
             <a href="nbt.html">
               <span class="name">NBT</span>
-              <span class="desc">N-body tree code in C++: Barnes–Hut gravity, OpenGL viewer, HDF5 snapshots, CUDA force kernel.</span>
+              <span class="desc">N-body code in C++ and CUDA: Barnes–Hut gravity on the GPU, an OpenGL viewer and HDF5 snapshots.</span>
               <span class="tag">C++ / CUDA</span>
             </a>
           </li>
@@ -126,14 +126,7 @@
           <li>
             <a href="cxxshocktube.html">
               <span class="name">CXXShockTube</span>
-              <span class="desc">1D Euler solver for shock tubes, Lax–Friedrichs in Cartesian and spherical geometry, checked against the exact solution.</span>
-              <span class="tag">C++</span>
-            </a>
-          </li>
-          <li>
-            <a href="jt_sim.html">
-              <span class="name">JT_SIM</span>
-              <span class="desc">Joule–Thomson coefficient of a non-ideal gas, measured from a particle ensemble rather than an equation of state.</span>
+              <span class="desc">1D Euler solver for shock tubes, first-order Lax–Friedrichs, checked against the exact Riemann solution.</span>
               <span class="tag">C++</span>
             </a>
           </li>

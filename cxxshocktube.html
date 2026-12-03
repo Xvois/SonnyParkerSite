@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -37,73 +37,80 @@
     <main class="legacy">
       <h1>Shock tube solver</h1>
       <p class="note">
-        C++ solver written for the computational astrophysics unit (PH30110). 1D Euler equations,
-        two test problems, one exact solution to check them against.
+        C++ solver for the 1D Euler equations, written for the computational astrophysics unit
+        (PH30110) at Bath. The Cartesian tube is checked against the exact solution.
       </p>
 
       <p>
-        A shock tube is the standard test for a fluid code. Two uniform states sit in a tube with a
-        membrane between them, the membrane goes, and the exact answer is a rarefaction fan, a contact
-        discontinuity and a shock, each moving at a speed you can write down. I wrote this one for the
-        computational astrophysics unit, wanting to know how far I could get from the analytic result
-        with a scheme short enough to understand.
+        A shock tube is the first test most fluid codes are given. Two uniform gases sit either side
+        of a membrane. Take the membrane away and three waves come out: a rarefaction fan, a contact
+        discontinuity and a shock. Each moves at a speed you can work out by hand, so it is easy to
+        see where a code goes wrong. I wanted to find out how close a scheme small enough to
+        understand in full could get.
       </p>
 
       <h2>The scheme</h2>
       <p>
-        Conservative finite differences on 100 fixed zones with $\gamma = 1.4$ and a CFL number of 0.5,
-        which is 116 steps to $t = 0.2$. The flux is Lax&ndash;Friedrichs with a Rusanov estimate of
-        the largest wave speed. That is first order in space and time and very diffusive, and the
-        diffusion is the interesting part: there is no reconstruction to hide behind, so what comes out
-        is what the scheme really does. The spherical version adds the geometric source term to the
-        same update, Strang-split from the flux update so the splitting error stays second order.
+        The tube has 100 fixed zones, $\gamma = 1.4$ and a CFL number of 0.5, which takes 116 steps
+        to reach $t = 0.2$. Left of $x = 0.3$ the gas starts with $\rho = 1$, $v = 0.75$, $p = 1$, and
+        to the right with $\rho = 0.125$, $v = 0$, $p = 0.1$. The flux is Lax&ndash;Friedrichs with a
+        Rusanov estimate of the fastest wave speed. It is first order in space and time and smears
+        everything, which is why I picked it: with no reconstruction step, the plots show the scheme
+        itself. The code also computes the exact solution, finding the pressure between the waves
+        with Newton&ndash;Raphson and sampling them as in Toro's textbook.
       </p>
 
       <figure>
         <img src="resources/cxxshocktube/cxxshocktube_shock.png"
-             alt="Density and velocity at t = 0.2, solver against the exact Riemann solution" />
+             alt="Density, velocity, pressure and internal energy at t = 0.2, solver against the exact Riemann solution" />
         <figcaption>
-          Density and velocity at $t = 0.2$. Grey is the exact Riemann solution, blue is the solver.
-          The wave pattern comes out right: rarefaction fan on the left, contact in the middle where
-          density jumps and velocity does not, shock on the right. The difference between the two
-          curves is diffusion, which is what a first-order scheme does to a discontinuity.
+          The four fields at $t = 0.2$. The black line is the exact Riemann solution and each blue
+          point is one zone of the solver. The vertical lines mark the head and tail of the
+          rarefaction fan, the contact (density jumps there, pressure and velocity do not) and the
+          shock. The gap between line and points is numerical diffusion.
         </figcaption>
       </figure>
 
       <p>
-        The rarefaction head and tail land where they should, the shock arrives within about a zone of
-        the analytic position, and the plateau values either side of it match to a few per cent. What
-        the scheme cannot do is keep a discontinuity sharp. Density and velocity are smeared across
-        five or six zones instead of two, and the contact is the worst of the three, because nothing
-        here stops a contact from diffusing. Pressure and internal energy come out of the same run and
-        show the same thing.
+        The waves move at the right speeds. The shock is half a zone ahead of where it should be, at
+        $x = 0.736$ against 0.731, and the pressure and velocity behind it are right to 0.2%
+        ($p_* = 0.466$, $v_* = 1.361$). Where the scheme fails is at the edges. The shock is spread
+        over six zones between 10% and 90% of the jump, and the contact disappears altogether: the
+        exact density drops from 0.58 to 0.34 at $x = 0.572$, and the solver draws a smooth slope
+        through it, since nothing in the scheme holds a contact together. The internal energy shows
+        it best, with a hump where there should be a step.
       </p>
 
       <figure>
         <img src="resources/cxxshocktube/cxxshocktube_times.png"
              alt="Density profile at five output times from the same run" />
         <figcaption>
-          The same run at $t = 0$, 0.05, 0.1, 0.15 and 0.2. The wave structure grows out of the
-          initial step and the smearing is visible by the second output.
+          Density from the same run at $t = 0$, 0.05, 0.1, 0.15 and 0.2. The ticks on the axis mark
+          the exact shock position at each time, $x = 0.3 + 2.153\,t$. The shock keeps up with them
+          while the profile behind it spreads.
         </figcaption>
       </figure>
 
       <h2>What is wrong with it</h2>
       <p>
-        Three things. The boundaries are outflow, which is not conservative, so mass and energy drift
-        slowly over the run. The spherical source term is short a mass flux term: it puts $2p/r$ into
-        the momentum equation when the mass equation should be carrying $2\rho v/r$, so the spherical
-        case is close but not right at small radii. And a first-order flux diffuses, which no amount
-        of tuning will fix. A second-order reconstruction and a proper characteristic boundary
-        condition would deal with the first and the third; neither is in this version, which exists to
-        teach me the scheme.
+        The Cartesian run conserves what it should. Mass, momentum and energy change only by what
+        flows in through the left boundary, and the totals agree with that inflow to a few parts in
+        $10^5$. Two things are wrong. A first-order flux diffuses, and no tuning changes that. A
+        second-order reconstruction with a slope limiter would; I planned a MUSCL version with a
+        minmod limiter and never wrote it.
+      </p>
+      <p>
+        The spherical version is also wrong. It adds $2p/r$ to the momentum equation and nothing else.
+        That is the source term for the $r^2$-weighted equations, but the code integrates the plain
+        conserved form, which needs $-2\rho v/r$, $-2\rho v^2/r$ and $-2v(E+p)/r$. So the spherical run
+        is not a correct spherical blast wave, and I have left it off this page.
       </p>
 
       <h2>Running it</h2>
       <p>
-        cmake and a C++17 compiler, with OpenMP if the machine has it. The binary solves both
-        problems, writes a CSV per output plus the exact solution, and the Python scripts in the
-        repository draw the figures above.
+        It builds with cmake and a C++17 compiler, and uses OpenMP when it finds it. The binary runs
+        both problems and writes a CSV file per output, plus one for the exact solution. The figures
+        on this page are drawn from those files.
       </p>
 
       <p>
