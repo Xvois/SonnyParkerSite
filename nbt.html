@@ -4,12 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NBT — Sonny Parker</title>
-    <meta name="description" content="NBT project page." />
+    <meta name="description" content="NBT: an N-body tree code in C++ with an OpenGL viewer and a CUDA force kernel." />
     <meta name="theme-color" content="#f6f5f1" />
-    <!-- Shared styles are in styles.css -->
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
@@ -25,6 +24,8 @@
         <span class="sep">/</span>
         <a class="crumb" href="index.html">sonnyparker</a>
         <span class="sep">/</span>
+        <a class="crumb" href="research.html">research</a>
+        <span class="sep">/</span>
         <span class="current">nbt</span>
       </nav>
       <nav class="navmini" aria-label="Sections">
@@ -35,23 +36,62 @@
     <main class="legacy">
       <h1>NBT</h1>
       <p>
-        NBT is a simple N-body test in C++ using the Barnes-Hut tree algorithm for efficient force calculations. 
-        It serves as a basic implementation to explore realtime gravitational interactions in astrophysical systems and can be used for educational purposes or as a starting point for more complex simulations.
+        An N-body code in C++. Particles are integrated with a leapfrog step, gravity comes from a
+        Barnes&ndash;Hut octree with an opening angle $\theta$, the tree and the particles are drawn
+        with OpenGL, and snapshots are written to HDF5 for the Python scripts in
+        <code>tools/</code> to plot.
+      </p>
+
+      <figure aria-labelledby="merger-title">
+        <video
+          controls
+          loop
+          muted
+          poster="resources/nbt/merger-poster.jpg"
+          preload="metadata"
+          playsinline
+          class="responsive-video"
+          aria-label="Two galaxies merging, 30 000 particles"
+        >
+          <source src="resources/nbt/merger.webm" type="video/webm">
+          <source src="resources/nbt/merger.mp4" type="video/mp4">
+          <p>Your browser does not support embedded video.
+            <a href="resources/nbt/merger.mp4" download>Download merger.mp4</a>
+          </p>
+        </video>
+        <figcaption id="merger-title">
+          Two galaxies on a plunging orbit. 30,000 particles, 8,000 leapfrog steps, forces from the
+          tree evaluated on the GPU. The frames are rendered from the HDF5 snapshots: brightness is
+          the local particle density on a log scale, the camera drifts while the pair falls together
+          and coalesces.
+        </figcaption>
+      </figure>
+
+      <h2>The force loop on the GPU</h2>
+      <p>
+        The tree walk is a chain of dependent random reads &mdash; each node visited says where to
+        read next &mdash; so moving it to CUDA is a problem of making those reads cheaper rather than
+        of doing more arithmetic per cycle. Two things did most of the work. First, the flat tree now
+        drops every octant that holds no particles, which was 64% of the 663,000 nodes in a
+        200,000-particle run. Second, a node packs into 36 bytes and stores no child index: the
+        children always sit directly behind the parent, so the walk derives the first child from the
+        index and needs a single integer to know where the subtree ends.
       </p>
       <p>
-        This is intended very much as a playground for testing systems and dynamics, but also shows the limitations of naive implementations of the Barnes-Hut algorithm and
-        the requirments for more careful implementations or alternative algorithms for large N-body simulations.
+        That took the kernel from 123&nbsp;ms to 68&nbsp;ms per step at 200,000 particles on an
+        RTX&nbsp;2080&nbsp;Ti, and a whole force step for that many particles now runs at about
+        0.13&nbsp;s. Below that size the tree fits in the card's L2 cache and the step gets cheap
+        quickly: 20,000 particles take about 7&nbsp;ms.
       </p>
-      <p>
-        It also taught me that cross-platform C++ toolchains are a nightmare.
-      </p>
+
+      <h2>The earlier run</h2>
       <figure aria-labelledby="nbt-demo-title">
         <video
           controls
           preload="metadata"
           playsinline
           class="responsive-video"
-          aria-label="NBT simulation video"
+          aria-label="NBT simulation video, CPU version"
         >
           <source src="resources/nbt/example-opt.webm" type="video/webm">
           <source src="resources/nbt/example-opt.mp4" type="video/mp4">
@@ -61,9 +101,21 @@
             <a href="resources/nbt/example.mov" download>Download example.mov</a>
           </p>
         </video>
-        <figcaption id="nbt-demo-title">A "dry" galaxy merger event simulated with 10,000 particles. Simulated on 8 CPU cores in ~ 20 minutes.</figcaption>
+        <figcaption id="nbt-demo-title">The first version: a "dry" galaxy merger with 10,000 particles on the CPU, recorded from the OpenGL window, 8 cores for about 20 minutes.</figcaption>
       </figure>
-            <p>
+
+      <p>
+        The code is a playground rather than a research tool, and it shows where a naive Barnes&ndash;Hut
+        implementation runs out: the tree is rebuilt on the CPU every step, one particle per leaf
+        makes the tree deeper than it needs to be, and at more than a few hundred thousand particles
+        the tree build costs more than the force loop it feeds. Fixing that is a different tree, not
+        a different kernel.
+      </p>
+      <p>
+        It also taught me that cross-platform C++ toolchains are a nightmare.
+      </p>
+
+      <p>
         <a href="https://github.com/Xvois/NBT" target="_blank" rel="noopener noreferrer">
           View NBT on GitHub
         </a>
