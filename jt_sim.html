@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JT_SIM — Sonny Parker</title>
+    <meta name="description" content="A Joule-Thomson simulation: the JT coefficient of a non-ideal gas from a particle ensemble." />
+    <meta name="theme-color" content="#f6f5f1" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+    <link rel="stylesheet" href="styles.css?v=4" />
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+    <script>
+      window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }, svg: { fontCache: 'global' } };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  </head>
+  <body>
+    <header class="dirnav" aria-label="Path">
+      <nav class="breadcrumbs">
+        <button class="crumb-back" type="button" onclick="history.back()" aria-label="Go back">←</button>
+        <span class="sep">/</span>
+        <a class="crumb" href="index.html">sonnyparker</a>
+        <span class="sep">/</span>
+        <a class="crumb" href="research.html">research</a>
+        <span class="sep">/</span>
+        <span class="current">jt_sim</span>
+      </nav>
+      <nav class="navmini" aria-label="Sections">
+        <a href="research.html">Research</a>
+        <a href="photography.html">Photography</a>
+      </nav>
+    </header>
+
+    <main class="legacy">
+      <h1>Joule&ndash;Thomson simulation</h1>
+      <p class="note">
+        C++20 particle ensemble. Measures the Joule&ndash;Thomson coefficient of a non-ideal gas
+        instead of computing it from an equation of state.
+      </p>
+
+      <p>
+        The Joule&ndash;Thomson effect is what happens to a gas pushed steadily through a plug: it
+        changes temperature without doing work on anything, and whether it heats or cools is set by
+        the sign of $\mu_{\text{JT}} = (\partial T/\partial p)_H$. For an ideal gas $\mu_{\text{JT}}$
+        is exactly zero, so every part of the effect comes from the interactions between molecules
+        &mdash; which is exactly the part an equation of state has to assume.
+      </p>
+
+      <p>
+        This simulation skips the equation of state. It puts a few thousand particles in a box split
+        by a wall with a small slit, warms them to a Maxwell&ndash;Boltzmann distribution, and lets
+        them flow from the high-pressure side to the low-pressure side. Each particle can be ideal
+        (a hard sphere with no attraction) or a van der Waals particle with an $r^{-6}$ attraction and
+        a finite size, and the pressure and temperature are measured separately in the two chambers
+        as the flow settles. The ratio of the temperature drop to the pressure drop is the JT
+        coefficient, and running the ideal case as a control gives zero, as it should.
+      </p>
+
+      <h2>How it is put together</h2>
+      <p>
+        Neighbour finding is a quadtree, since every particle needs the forces from nearby particles
+        and that is the whole cost of the run. Walls are line segments, so the plug, the box and the
+        slit are all the same kind of object and a particle only needs to know which segment it is
+        near. Particles that leave the box or pick up an unreasonable speed from a close encounter are
+        culled, and new particles are injected on the hot side at the rate set in the settings, which
+        is what makes the flow steady rather than a single expansion.
+      </p>
+
+      <p>
+        A run is configured by a <code>settings.csv</code> next to the binary (or by typing the
+        parameters in when there is none), and it writes the temperature and pressure of both
+        chambers, plus the whole ensemble, once per iteration for <code>plot.py</code> to draw. The
+        interesting plot is the temperature of each chamber against time: the ideal case flattens out,
+        the van der Waals case does not.
+      </p>
+
+      <h2>Why this one is fiddly</h2>
+      <p>
+        The measurement is a difference of two noisy numbers, so the ensemble has to be big enough
+        that the chamber temperatures are steady, and the run has to be long enough that the flow has
+        actually reached a steady state rather than still filling the far chamber. Both of those push
+        on run time, and the quadtree is what keeps that affordable. It also has a tagged release and
+        a CITATION.cff, which is more than the other projects here can say.
+      </p>
+
+      <p>
+        <a href="https://github.com/Xvois/JT_SIM" target="_blank" rel="noopener noreferrer">
+          View JT_SIM on GitHub
+        </a>
+      </p>
+
+      <footer class="foot">
+        <span><a href="mailto:contact@sonnyparker.co.uk">contact@sonnyparker.co.uk</a></span>
+        <span><a href="research.html">← Research</a></span>
+      </footer>
+    </main>
+
+    <script defer src="script.js"></script>
+  </body>
+</html>
