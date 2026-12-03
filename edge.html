@@ -3,19 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EDGE — Sonny Parker</title>
-    <meta name="description" content="MPhys project: molecular hydrogen in dwarf galaxy simulations." />
+    <title>EDGE2 — Sonny Parker</title>
+    <meta name="description" content="MPhys project: molecular hydrogen in the EDGE2 dwarf galaxy simulations." />
     <meta name="theme-color" content="#f6f5f1" />
-    <!-- Load stylesheet without blocking render -->
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
 
-    <!-- Preconnect to CDN and preload hero image -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preload" href="/resources/juliaeuler/example.avif" as="image">
 
-    <!-- MathJax: load async to avoid blocking rendering -->
     <script>
       window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }, svg: { fontCache: 'global' } };
     </script>
@@ -28,32 +24,112 @@
         <span class="sep">/</span>
         <a class="crumb" href="index.html">sonnyparker</a>
         <span class="sep">/</span>
-        <span class="current">edge</span>
+        <a class="crumb" href="research.html">research</a>
+        <span class="sep">/</span>
+        <span class="current">edge2</span>
       </nav>
       <nav class="navmini" aria-label="Sections">
         <a href="research.html">Research</a>
         <a href="photography.html">Photography</a>
       </nav>
     </header>
+
     <main class="legacy">
-      <h1>EDGE (Masters)</h1>
-      <p>
-        Dwarf galaxies are testbeds for multi-scale galactic events from single stars (SNe) to the entire halo (ram-stripping, open-box modelling). In this Masters project I am using collected EDGE 
-        <a href="https://edge-simulation.github.io">(Engineering Dwarfs at Galaxy Formation's Edge)</a> data to analyse the distribution of molecular hydrogen in dwarf galaxies. 
+      <h1>Molecular gas in dwarf galaxies</h1>
+      <p class="note">
+        MPhys dissertation, Department of Physics, University of Bath, 2026&ndash;27. Supervisor
+        Dr Martin Rey. A paper is planned.
       </p>
+
       <p>
-        The hope is to calibrate the $\alpha_{\text{CO}}$ conversion parameter to help observational campaigns better estimate the molecular hydrogen content of dwarf galaxies, 
-        and to understand the physical processes that drive the formation and destruction of molecular hydrogen in these environments.
+        Dwarf galaxies keep most of their gas at metallicities where the usual way of estimating
+        molecular gas stops working. Observations measure CO, CO traces H<sub>2</sub> through a
+        conversion factor $\alpha_{\text{CO}}$ that was calibrated on metal-rich spirals, and at low
+        metallicity that factor is the largest single uncertainty in any molecular gas mass. This
+        project uses the
+        <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
+        simulations to ask two things: how much molecular hydrogen a dwarf really holds, and how far
+        the standard conversion can be trusted in one.
       </p>
+
+      <h2>The simulations</h2>
       <p>
-        For more information, please see the 
-        <a href="resources/edge/MPhys_Proposal.pdf" target="_blank" rel="noopener">proposal</a>
+        EDGE2 is the second suite of
+        <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE</a>
+        (Engineering Dwarfs at Galaxy Formation's Edge), an international collaboration led from
+        Surrey, Durham and Lund. The runs are cosmological zoom-ins of isolated dwarfs with halo
+        masses of $10^{8}$&ndash;$10^{10}$ M$_\odot$ and stellar masses of $10^{5}$&ndash;$10^{7}$
+        M$_\odot$, taken from a 100 Mpc$^{3}$ box and refined to 3 pc in the gas, integrated with
+        RAMSES on DiRAC. Each target keeps its full merger history, so what the analysis sees is a
+        dwarf that grew in a &Lambda;CDM universe rather than a disc set up by hand.
       </p>
+
+      <h2>What the project does</h2>
+      <p>
+        The runs evolve gas, star formation and supernova feedback, and they carry their own
+        H<sub>2</sub> chemistry. The question is how well that chemistry does at low metallicity, so
+        the same gas is post-processed through
+        <a href="https://www.nublado.org" target="_blank" rel="noopener">CLOUDY C25</a> and the two
+        answers are compared cell by cell.
+      </p>
+
+      <ol>
+        <li>
+          Take one output and keep the gas cells inside the effective radius that hold
+          n<sub>H</sub> &ge; 1 cm<sup>&minus;3</sup>. That is a few thousand cells per output rather
+          than the whole galaxy, because everything below the threshold is too diffuse to carry
+          molecules.
+        </li>
+        <li>
+          Write a CLOUDY slab for each cell, using that cell's own C, N, O, Mg, Al and Si, the gas
+          mass taken as the total minus the grains, and the radiation field the run sees.
+        </li>
+        <li>
+          Run every slab twice: with dust following the gas-phase metallicity linearly, and with
+          dust from <a href="https://ui.adsabs.harvard.edu/abs/2014A%26A...563A..31R/abstract"
+            target="_blank" rel="noopener">R&eacute;my-Ruyer et al. (2014)</a>. At these
+          metallicities the two disagree by a factor of a few and the answer follows the dust.
+        </li>
+        <li>
+          For the Lyman&ndash;Werner band, march rays through the run from each cell to get the
+          column in that direction. That is accurate and far too slow to repeat for every output, so
+          the ray march was replaced by a one-zone column model once the two agreed, which is what
+          makes the method cheap enough to run across the whole series.
+        </li>
+        <li>
+          Sum the cells into a molecular gas mass, compare it against the value the simulation
+          itself carries, and refit the stellar-mass to molecular-gas relation with the correction
+          applied to see how far the fit moves.
+        </li>
+      </ol>
+
+      <h2>Why it matters for observations</h2>
+      <p>
+        Every molecular gas mass measured in a low-metallicity dwarf rests on
+        $\alpha_{\text{CO}}$, and the calibration of that factor is one of the open problems that
+        wide-field CO surveys keep running into. The point of the exercise is to separate two things
+        observations cannot separate on their own: how much H<sub>2</sub> the gas actually holds, and
+        how much of any disagreement is the conversion factor doing the work.
+      </p>
+
+      <h2>Tools</h2>
+      <p>
+        CLOUDY C25 for the radiative transfer, pynbody and Tangos for reading the runs, HDF5 for the
+        snapshots, and Python (numpy, scipy, matplotlib) for everything in between. Of order 2,700
+        dense cells per output, over a series of outputs, for each halo.
+      </p>
+
+      <p class="note">
+        Proposal: <a href="resources/edge/MPhys_Proposal.pdf" target="_blank" rel="noopener">PDF</a>.
+        The analysis code and the results are not public yet; a paper is planned with Dr Rey.
+      </p>
+
       <footer class="foot">
         <span><a href="mailto:contact@sonnyparker.co.uk">contact@sonnyparker.co.uk</a></span>
         <span><a href="research.html">← Research</a></span>
       </footer>
     </main>
+
     <script defer src="script.js"></script>
   </body>
 </html>
