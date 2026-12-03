@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EDGE2 — Sonny Parker</title>
-    <meta name="description" content="MPhys project: molecular hydrogen in the EDGE2 dwarf galaxy simulations." />
+    <meta name="description" content="MPhys dissertation: recovering molecular gas in the EDGE2 dwarf galaxy simulations." />
     <meta name="theme-color" content="#f6f5f1" />
+    <link rel="canonical" href="https://www.sonnyparker.co.uk/edge.html" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
     <link rel="stylesheet" href="styles.css?v=4" />
@@ -38,18 +39,36 @@
       <h1>Molecular gas in dwarf galaxies</h1>
       <p class="note">
         MPhys dissertation, Department of Physics, University of Bath, 2026&ndash;27. Supervisor
-        Dr Martin Rey. A paper is planned.
+        Dr Martin Rey. Submission January 2027, paper planned.
       </p>
 
       <p>
-        Dwarf galaxies keep most of their gas at metallicities where the usual way of estimating
-        molecular gas stops working. Observations measure CO, CO traces H<sub>2</sub> through a
-        conversion factor $\alpha_{\text{CO}}$ that was calibrated on metal-rich spirals, and at low
-        metallicity that factor is the largest single uncertainty in any molecular gas mass. This
-        project uses the
+        Star formation runs on molecular gas, and in a dwarf galaxy almost none of it can be seen
+        directly. H<sub>2</sub> has no permanent dipole moment, so it is cold and dark; observations
+        count CO instead and convert with $M_{\rm H_2} = \alpha_{\rm CO} L_{\rm CO}$. That factor was
+        calibrated on metal-rich spirals, and every argument about whether dwarfs are inefficient at
+        forming stars, or whether their gas is simply invisible, turns on how far the calibration can
+        be pushed. This project uses the
         <a href="https://edge-simulation.github.io" target="_blank" rel="noopener">EDGE2</a>
         simulations to ask two things: how much molecular hydrogen a dwarf really holds, and how far
         the standard conversion can be trusted in one.
+      </p>
+
+      <h2>Why the low-metallicity end is the hard end</h2>
+      <p>
+        H<sub>2</sub> forms on the surfaces of dust grains and is destroyed by ultraviolet photons, so
+        how much survives depends on how much dust there is to shield it and how deep into the cloud
+        you are looking. At a tenth of solar metallicity there is ten times less dust per unit gas, CO
+        is photodissociated before H<sub>2</sub> because it is the rarer molecule, and the region where
+        CO traces the molecular gas shrinks to the densest cores. The conversion factor stops being a
+        constant: it depends on metallicity, on the radiation field and on the geometry of the cloud,
+        and different calibrations disagree by a factor of a few rather than a few per cent.
+      </p>
+      <p>
+        That is the regime dwarf galaxies live in, which is why they are the test case. They are also
+        where the observations are hardest, since the CO lines are faint, the beams are large compared
+        with the galaxy and the samples are small enough that a systematic error in the conversion
+        factor is easy to mistake for a physical result.
       </p>
 
       <h2>The simulations</h2>
@@ -60,23 +79,30 @@
         Surrey, Durham and Lund. The runs are cosmological zoom-ins of isolated dwarfs with halo
         masses of $10^{8}$&ndash;$10^{10}$ M$_\odot$ and stellar masses of $10^{5}$&ndash;$10^{7}$
         M$_\odot$, taken from a 100 Mpc$^{3}$ box and refined to 3 pc in the gas, integrated with
-        RAMSES on DiRAC. Each target keeps its full merger history, so what the analysis sees is a
-        dwarf that grew in a &Lambda;CDM universe rather than a disc set up by hand.
+        RAMSES on DiRAC. Star particles form from dense cold gas and carry a Kroupa IMF, and stellar
+        winds and supernovae put energy and metals back into the gas.
+      </p>
+      <p>
+        Each target keeps its full merger history, so what the analysis sees is a dwarf that grew in a
+        &Lambda;CDM universe rather than a disc set up by hand. The suite provides a series of outputs
+        per halo rather than one snapshot at $z = 0$, which matters here: whether the answer is stable
+        in time is part of the question.
       </p>
 
       <h2>What the project does</h2>
       <p>
         The runs evolve gas, star formation and supernova feedback, and they carry their own
-        H<sub>2</sub> chemistry. The question is how well that chemistry does at low metallicity, so
-        the same gas is post-processed through
-        <a href="https://www.nublado.org" target="_blank" rel="noopener">CLOUDY C25</a> and the two
-        answers are compared cell by cell.
+        H<sub>2</sub> chemistry, which is a sub-grid model with a few parameters. The question is how
+        well that model does at low metallicity, so the same gas is post-processed through
+        <a href="https://www.nublado.org" target="_blank" rel="noopener">CLOUDY C25</a>, which solves
+        the chemistry and the radiative transfer together, and the two answers are compared cell by
+        cell.
       </p>
 
       <ol>
         <li>
           Take one output and keep the gas cells inside the effective radius that hold
-          n<sub>H</sub> &ge; 1 cm<sup>&minus;3</sup>. That is a few thousand cells per output rather
+          n<sub>H</sub> &ge; 1 cm<sup>&minus;3</sup>. That is of order 2,700 cells per output rather
           than the whole galaxy, because everything below the threshold is too diffuse to carry
           molecules.
         </li>
@@ -85,28 +111,57 @@
           mass taken as the total minus the grains, and the radiation field the run sees.
         </li>
         <li>
-          Run every slab twice: with dust following the gas-phase metallicity linearly, and with
-          dust from <a href="https://ui.adsabs.harvard.edu/abs/2014A%26A...563A..31R/abstract"
-            target="_blank" rel="noopener">R&eacute;my-Ruyer et al. (2014)</a>. At these
-          metallicities the two disagree by a factor of a few and the answer follows the dust.
+          Run every slab twice: with dust following the gas-phase metallicity linearly, and with dust
+          from <a href="https://ui.adsabs.harvard.edu/abs/2014A%26A...563A..31R/abstract"
+            target="_blank" rel="noopener">R&eacute;my-Ruyer et al. (2014)</a>. At these metallicities
+          the two disagree by a factor of a few and the answer follows the dust.
         </li>
         <li>
-          For the Lyman&ndash;Werner band, march rays through the run from each cell to get the
-          column in that direction. That is accurate and far too slow to repeat for every output, so
-          the ray march was replaced by a one-zone column model once the two agreed, which is what
-          makes the method cheap enough to run across the whole series.
+          For the Lyman&ndash;Werner band, march rays through the run from each cell to get the column
+          in that direction. That is accurate and far too slow to repeat for every output, so the ray
+          march was replaced by a one-zone column model once the two agreed, which is what makes the
+          method cheap enough to run across the whole series.
         </li>
         <li>
-          Sum the cells into a molecular gas mass, compare it against the value the simulation
-          itself carries, and refit the stellar-mass to molecular-gas relation with the correction
-          applied to see how far the fit moves.
+          Sum the cells into a molecular gas mass, compare it against the value the simulation itself
+          carries, and refit the stellar-mass to molecular-gas relation with the correction applied to
+          see how far the fit moves.
         </li>
       </ol>
+
+      <h2>What the dissertation will contain</h2>
+      <p>
+        Four things, in order of how much they depend on the assumptions. First, a molecular gas field
+        for each output computed from the radiative transfer rather than from the sub-grid model, with
+        the dust law and the shielding treatment varied so the sensitivity is visible rather than
+        implied. Second, the comparison between that field and the one the simulation carries, cell by
+        cell, which is where the sub-grid model either holds up or does not.
+      </p>
+      <p>
+        Third, the conversion factor the two fields imply: if the same gas gives a different
+        H<sub>2</sub> mass under the two treatments, the ratio is what a low-metallicity
+        $\alpha_{\rm CO}$ has to absorb, and that is the number an observer would use. Fourth, the
+        stellar-mass to molecular-gas relation refit over the calibrated outputs including its scatter,
+        because a relation that moves with the dust law by more than its own scatter is not a relation
+        yet.
+      </p>
+
+      <h2>What has to be checked before any of it means anything</h2>
+      <p>
+        The ray-marched shielding and the one-zone column model have to agree, and they do over the
+        range of columns the runs contain, which is what allows the cheap version to be used at all.
+        The slab has to be converged in its own parameters &mdash; the stopping column, the number of
+        zones, the cosmic ray rate &mdash; or the comparison measures the slab setup rather than the
+        gas. And the answer has to be stable when the cell selection changes, since a threshold at
+        1 cm<sup>&minus;3</sup> is a choice rather than a physical boundary. Each of those is a test
+        against a limit that can be computed rather than against a result that is hoped for, which is
+        the only way the final comparison is worth making.
+      </p>
 
       <h2>Why it matters for observations</h2>
       <p>
         Every molecular gas mass measured in a low-metallicity dwarf rests on
-        $\alpha_{\text{CO}}$, and the calibration of that factor is one of the open problems that
+        $\alpha_{\rm CO}$, and the calibration of that factor is one of the open problems that
         wide-field CO surveys keep running into. The point of the exercise is to separate two things
         observations cannot separate on their own: how much H<sub>2</sub> the gas actually holds, and
         how much of any disagreement is the conversion factor doing the work.
@@ -115,8 +170,9 @@
       <h2>Tools</h2>
       <p>
         CLOUDY C25 for the radiative transfer, pynbody and Tangos for reading the runs, HDF5 for the
-        snapshots, and Python (numpy, scipy, matplotlib) for everything in between. Of order 2,700
-        dense cells per output, over a series of outputs, for each halo.
+        snapshots, and Python (numpy, scipy, matplotlib) for everything in between. The slabs run as a
+        batch over the cells and the whole series of outputs is processed the same way, so a change in
+        the method is a rerun rather than a rebuild of the analysis.
       </p>
 
       <p class="note">
