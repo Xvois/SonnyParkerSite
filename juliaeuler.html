@@ -38,45 +38,63 @@
       <p>
         An incompressible flow solver in Julia. I wrote it to see how small a 3D fluid code could be
         when the language does not get in the way. It solves the incompressible Euler equations on a
-        staggered grid with a little numerical viscosity, and writes the velocity and pressure to HDF5
-        as it runs. Every frame on this page is drawn from those files.
+        staggered grid with a little viscosity, on CPU threads or on the GPU.
       </p>
 
       <figure>
-        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-flow-poster.jpg"
-               class="responsive-video" aria-label="The Taylor-Green vortex breaking down into turbulence, seen by vorticity, pressure and speed">
-          <source src="resources/juliaeuler/je-flow-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
-          <source src="resources/juliaeuler/je-flow.mp4" type="video/mp4">
+        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-collide-poster.jpg"
+               class="responsive-video" aria-label="Two vortex rings collide head on, stretch outwards and break up into small loops">
+          <source src="resources/juliaeuler/je-collide-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+          <source src="resources/juliaeuler/je-collide.mp4" type="video/mp4">
         </video>
         <figcaption>
-          The Taylor&ndash;Green vortex on a $192^3$ grid, run for 5,000 steps to $t = 50$: eight
-          counter-rotating cells roll up, stretch into sheets and thin tubes, and break into
-          small-scale turbulence. The camera pushes in on the sheets, then cuts between three views of
-          the same flow. Brightness is always the size of the quantity; colour carries its direction or
-          sign. Faint white streaks are tracers carried by the velocity field, so the motion reads even
-          where the volume is smooth. The label at the top left names the field on screen.
+          Two vortex rings fired at each other on a $384^3$ grid, at a circulation Reynolds number
+          $\mathrm{Re}_\Gamma = \Gamma/\eta = 5000$. Each ring starts with a small random roughness, about
+          2% of its radius. The colour says which ring the spin came from and goes pale where the two
+          mix. The graph shows the kinetic energy and the enstrophy, $\tfrac12\int|\boldsymbol\omega|^2\,dV$,
+          each scaled to its own peak. The frames are drawn on the GPU from the running solution, so
+          nothing is saved in between: 1,657 steps and 810 frames took five minutes on an RTX 2080 Ti.
+          The clip stops at $t = 3.8$, before the loops reach the walls of the box.
         </figcaption>
       </figure>
 
       <p>
-        Three fields, one run. <em>Vorticity</em> is the curl of the velocity, orange for one sense of
-        rotation and blue for the other; it is where the flow is being sheared. <em>Pressure</em> is
-        high where sheets collide and low inside the cores of the eddies. <em>Speed</em> shows the fast
-        cores and the still walls. The viscosity is set to $\eta = 0.003$ on a box ten wide, which puts
-        the cell Reynolds number near 20: enough for the sheets to roll up, not so much that the grid
-        cannot follow them.
+        Neither ring can get past the other, so both stall and spread outwards. As a vortex tube
+        stretches, its core gets thinner and spins faster, much as a skater spins up by pulling in
+        their arms, so the enstrophy almost triples between $t = 0$ and $t = 1.4$. That cannot happen
+        in two dimensions, where vortices cannot be stretched and the enstrophy only decays. The
+        stretched cores are unstable to short waves, which grow out of the roughness until the rims
+        fold over into small loops, and those loops carry the energy down to the grid scale where it is
+        dissipated. By the end, 87% of the kinetic energy is gone.
+        <a href="https://doi.org/10.1126/sciadv.aaz2717" target="_blank" rel="noopener noreferrer">McKeown et al. (2020)</a>
+        studied this kind of collision in experiments and simulations: the cores break into an array of
+        thinner filaments, and those break again into thinner ones.
       </p>
-      </div>
 
       <p>
-        The pressure solve now stops when the residual has fallen a thousandfold, rather than running a
-        fixed 1,000 sweeps, which is what made the long runs affordable: 5,000 steps at $192^3$ take
-        under three minutes on the GPU.
+        Not all of that loss is physical. The viscous term, $2\eta\int\Omega\,dt$ with $\Omega$ the
+        enstrophy, accounts for 6.9 of
+        the 17.0 units of energy lost, about 40%. The rest is removed by the upwind differencing at
+        the grid scale, which is what keeps the run stable. The largest velocity divergence after a
+        step is $0.009$, against peak vorticities of 40 to 110.
+      </p>
 
       <p>
-        There is no build step. The solver is a few Julia files, and the cases are in
-        <code>initial_states/</code>: the vortex rings are set up from the Biot&ndash;Savart law, with a
-        small wobble in the radius so they are not perfectly round.
+        The run needed a new time stepper. The original scheme steps with forward Euler and takes the
+        advection by central differences, and that pairing adds a negative diffusion of about
+        $|\mathbf u|^2\Delta t/2$. The viscosity has to be larger than that or the run blows up, which
+        is why the earlier runs were smooth and blurry. With <code>--scheme rk3</code> the solver uses
+        third-order upwind advection and a three-stage Runge&ndash;Kutta step, and on the GPU it solves
+        the pressure equation exactly with cosine transforms instead of Jacobi sweeps. At $384^3$ that
+        solve takes 0.09 s; on a $64^3$ test it agrees with a fully converged Jacobi solve to
+        $3\times10^{-7}$ of the peak pressure.
+      </p>
+
+      <p>
+        There is no build step. The solver is a few Julia files, the cases are in
+        <code>initial_states/</code>, and the rings are set up from the Biot&ndash;Savart law. The
+        renderer that draws the frames from the live solution is in <code>video/</code>; the labels
+        and the graph are added afterwards.
       </p>
       <p>
         <a href="https://github.com/xvois/JuliaEuler" target="_blank" rel="noopener noreferrer">
