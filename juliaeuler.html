@@ -4,14 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JuliaEuler — Sonny Parker</title>
-    <meta name="description" content="JuliaEuler: an incompressible flow solver in Julia, on a staggered grid." />
+    <meta name="description" content="JuliaEuler: an incompressible flow solver in Julia on a staggered grid, on CPU threads or the GPU." />
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
     <link rel="stylesheet" href="styles.css?v=5" />
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="preload" href="/resources/juliaeuler/example.avif" as="image">
 
     <script>
       window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }, svg: { fontCache: 'global' } };
@@ -39,9 +38,24 @@
       <p>
         An incompressible flow solver in Julia. I wrote it to see how small a 3D fluid code could be
         when the language does not get in the way. It solves the incompressible Euler equations on a
-        staggered grid with a little numerical viscosity, and every plot here comes from the same run
-        that writes the HDF5 snapshots.
+        staggered grid with a little numerical viscosity, and writes the velocity and pressure to HDF5
+        as it runs. Every frame on this page is drawn from those files.
       </p>
+
+      <figure>
+        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-crossed-poster.jpg"
+               class="responsive-video" aria-label="Two vortex rings meeting at an angle and joining into one ring">
+          <source src="resources/juliaeuler/je-crossed-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+          <source src="resources/juliaeuler/je-crossed.mp4" type="video/mp4">
+        </video>
+        <figcaption>
+          Two vortex rings fired at each other at a right angle, on a $128^3$ grid. The brightness is
+          the vorticity, how fast the fluid spins, and the colour shows which way it points along one
+          fixed direction, orange one way and blue the other. Where the rings touch, the two strands
+          that meet spin in opposite directions and cancel, the ends join up, and two rings become one.
+        </figcaption>
+      </figure>
+
       <p>
         Each step uses Chorin's projection. First the momentum equation is advanced without pressure,
         which leaves some divergence in the velocity field. Then a pressure solve finds the potential
@@ -52,24 +66,69 @@
         \nabla^2 \phi = \frac{1}{\Delta t}\nabla \cdot \mathbf{u}^*, \qquad
         \mathbf{u}^{n+1} = \mathbf{u}^* - \nabla \phi$$
       </p>
+
+      <h2>On the GPU</h2>
       <p>
-        Most of the time goes into the pressure solve, so it is split into slabs in $z$ across threads
-        and the grids are kept small: 70 zones a side, or 343,000 cells. The time step comes from a
-        CFL condition on the velocity, and sponge layers at the boundaries stop the outflow reflecting
-        back into the box.
+        The solver used to be threaded Julia on the CPU, and a $128^3$ grid took more than five
+        seconds a step, nearly all of it in the pressure solve. Every update is now a
+        KernelAbstractions kernel, so one copy of the code runs on CPU threads or on an NVIDIA card
+        through CUDA.jl, chosen with <code>--backend gpu</code>. The fields stay on the card and come
+        back only when a snapshot is written. A step on the RTX&nbsp;2080&nbsp;Ti takes 0.44&nbsp;s in
+        double precision and 0.21&nbsp;s in single, twelve and twenty-six times faster than before, so
+        each run below took between three and a half and seven and a half minutes. The CPU and GPU
+        paths agree to about $10^{-14}$.
       </p>
-      <figure>
-          <picture>
-            <source type="image/avif" srcset="resources/juliaeuler/example.avif">
-            <img src="resources/juliaeuler/example.avif" alt="Slices through an ABC flow simulation, coloured by speed" loading="lazy">
-          </picture>
-          <figcaption>Slices through an ABC flow on a $70^3$ grid, coloured by fluid speed. Twelve threads, about half an hour.</figcaption>
-      </figure>
       <p>
-        There is no build step. The solver is a few Julia files, the macros <code>@inbounds</code> and
-        <code>@simd</code> bring the inner loops close to C speed, and two scripts read the snapshots
-        back and draw them. I use it when I want to change the discretisation and see what it does to
-        the flow the same afternoon.
+        One thing changed in the scheme on the way. The old advection loop updated the velocity in
+        place, so a face could read neighbours that had already moved on this step. Each face now
+        reads the velocities from the start of the step, which is what the equation above says and
+        what lets every face update at once. The two versions drift about 2% apart over twenty steps.
+        The pressure solve is still plain Jacobi iteration, capped at 1,000 sweeps a step, and still
+        most of the time; a multigrid solve would be the next big saving.
+      </p>
+
+      <div class="videogrid">
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-taylorgreen-poster.jpg"
+                 aria-label="A Taylor-Green vortex breaking down">
+            <source src="resources/juliaeuler/je-taylorgreen-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-taylorgreen.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            The Taylor&ndash;Green vortex: eight smooth counter-rotating cells that stretch and tangle
+            into thin tubes. The enstrophy, the total squared vorticity, rises by more than half as the
+            tubes form, while the energy drains away through the viscosity.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-leapfrog-poster.jpg"
+                 aria-label="A slice through two vortex rings travelling one behind the other">
+            <source src="resources/juliaeuler/je-leapfrog-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-leapfrog.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            Two rings on one axis, cut down the middle so each shows as a pair of cores. The ring in
+            front pulls the one behind inwards, so it shrinks, speeds up and slips inside. The clip stops
+            there: soon after, the central differences start to ripple on the axis.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-offset-poster.jpg"
+                 aria-label="Two vortex rings colliding slightly off centre">
+            <source src="resources/juliaeuler/je-offset-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-offset.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            Two rings head on, with their axes a little apart. Each tilts towards the other as they
+            meet, and the pair widens and carries on together.
+          </figcaption>
+        </figure>
+      </div>
+
+      <p>
+        There is no build step. The solver is a few Julia files, and the cases are in
+        <code>initial_states/</code>: the vortex rings are set up from the Biot&ndash;Savart law, with a
+        small wobble in the radius so they are not perfectly round.
       </p>
       <p>
         <a href="https://github.com/xvois/JuliaEuler" target="_blank" rel="noopener noreferrer">
