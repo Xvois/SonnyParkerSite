@@ -53,7 +53,7 @@
           2% of its radius. The colour says which ring the spin came from and goes pale where the two
           mix. The graph shows the kinetic energy and the enstrophy, $\tfrac12\int|\boldsymbol\omega|^2\,dV$,
           each scaled to its own peak. The frames are drawn on the GPU from the running solution, so
-          nothing is saved in between: 1,657 steps and 810 frames took five minutes on an RTX 2080 Ti.
+          nothing is saved in between: 1,656 steps and 810 frames took five minutes on an RTX 2080 Ti.
           The clip stops at $t = 3.8$, before the loops reach the walls of the box.
         </figcaption>
       </figure>
@@ -76,7 +76,7 @@
         enstrophy, accounts for 6.9 of
         the 17.0 units of energy lost, about 40%. The rest is removed by the upwind differencing at
         the grid scale, which is what keeps the run stable. The largest velocity divergence after a
-        step is $0.009$, against peak vorticities of 40 to 110.
+        step is $7\times10^{-5}$, against peak vorticities of 40 to 110.
       </p>
 
       <p>
@@ -84,11 +84,57 @@
         advection by central differences, and that pairing adds a negative diffusion of about
         $|\mathbf u|^2\Delta t/2$. The viscosity has to be larger than that or the run blows up, which
         is why the earlier runs were smooth and blurry. With <code>--scheme rk3</code> the solver uses
-        third-order upwind advection and a three-stage Runge&ndash;Kutta step, and on the GPU it solves
-        the pressure equation exactly with cosine transforms instead of Jacobi sweeps. At $384^3$ that
-        solve takes 0.09 s; on a $64^3$ test it agrees with a fully converged Jacobi solve to
-        $3\times10^{-7}$ of the peak pressure.
+        third-order upwind advection and a three-stage Runge&ndash;Kutta step on the GPU. The pressure
+        equation is solved exactly with cosine transforms instead of Jacobi sweeps, in 0.09 s at
+        $384^3$. The walls are free-slip mirrors: a stencil that reaches past a wall reads the mirror
+        image of the flow, so no sponge layer is needed. On a random field the solve leaves a
+        residual of $7\times10^{-7}$ of the right-hand side.
       </p>
+
+      <h2>More runs</h2>
+      <div class="videogrid">
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-reconnect-poster.jpg"
+                 class="responsive-video" aria-label="Two vortex rings on crossing paths touch, reconnect and form new rings">
+            <source src="resources/juliaeuler/je-reconnect-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-reconnect.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            Two rings on paths that cross, $352^3$ cells, $\mathrm{Re}_\Gamma = 5000$. Colour is a dye
+            marking the fluid that started on each side. Where the rings touch, their cores cut and
+            rejoin, and the two rings become one, half of each colour. 28% of the energy is gone by
+            $t = 7$.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-rt-poster.jpg"
+                 class="responsive-video" aria-label="Heavy fluid over light fluid: the interface breaks into plumes that mix">
+            <source src="resources/juliaeuler/je-rt-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-rt.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            Heavy fluid resting on light fluid, $352^3$ cells, gravity acting on a dye that sets the
+            density. The surface drawn is the interface, coloured by side. Ripples of 0.2% of the box
+            grow into falling and rising plumes, which roll up and mix.
+          </figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-taylorgreen-poster.jpg"
+                 class="responsive-video" aria-label="The Taylor-Green vortex rolling up into sheets and breaking into turbulence">
+            <source src="resources/juliaeuler/je-taylorgreen-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+            <source src="resources/juliaeuler/je-taylorgreen.mp4" type="video/mp4">
+          </video>
+          <figcaption>
+            The Taylor&ndash;Green vortex at $\mathrm{Re} = 1600$, $384^3$ cells, cut open to show
+            the inside; colour is the sign of the vertical spin. The walls sit on the flow's mirror
+            planes, so this is the standard periodic case of
+            <a href="https://doi.org/10.1017/s0022112083001159" target="_blank" rel="noopener noreferrer">Brachet et al. (1983)</a>.
+            The energy loss peaks at $t^* = 9.0$, where
+            <a href="https://doi.org/10.1016/j.camwa.2018.07.034" target="_blank" rel="noopener noreferrer">Costa (2018)</a>
+            also finds it; 76% of the loss is viscous.
+          </figcaption>
+        </figure>
+      </div>
 
       <p>
         There is no build step. The solver is a few Julia files, the cases are in
