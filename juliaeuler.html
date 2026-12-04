@@ -43,87 +43,35 @@
       </p>
 
       <figure>
-        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-crossed-poster.jpg"
-               class="responsive-video" aria-label="Two vortex rings meeting at an angle and joining into one ring">
-          <source src="resources/juliaeuler/je-crossed-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
-          <source src="resources/juliaeuler/je-crossed.mp4" type="video/mp4">
+        <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-flow-poster.jpg"
+               class="responsive-video" aria-label="The Taylor-Green vortex breaking down into turbulence, seen by vorticity, pressure and speed">
+          <source src="resources/juliaeuler/je-flow-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
+          <source src="resources/juliaeuler/je-flow.mp4" type="video/mp4">
         </video>
         <figcaption>
-          Two vortex rings fired at each other at a right angle, on a $128^3$ grid. The brightness is
-          the vorticity, how fast the fluid spins, and the colour shows which way it points along one
-          fixed direction, orange one way and blue the other. Where the rings touch, the two strands
-          that meet spin in opposite directions and cancel, the ends join up, and two rings become one.
+          The Taylor&ndash;Green vortex on a $192^3$ grid, run for 5,000 steps to $t = 50$: eight
+          counter-rotating cells roll up, stretch into sheets and thin tubes, and break into
+          small-scale turbulence. The camera pushes in on the sheets, then cuts between three views of
+          the same flow. Brightness is always the size of the quantity; colour carries its direction or
+          sign. Faint white streaks are tracers carried by the velocity field, so the motion reads even
+          where the volume is smooth. The label at the top left names the field on screen.
         </figcaption>
       </figure>
 
       <p>
-        Each step uses Chorin's projection. First the momentum equation is advanced without pressure,
-        which leaves some divergence in the velocity field. Then a pressure solve finds the potential
-        whose gradient removes it:
+        Three fields, one run. <em>Vorticity</em> is the curl of the velocity, orange for one sense of
+        rotation and blue for the other; it is where the flow is being sheared. <em>Pressure</em> is
+        high where sheets collide and low inside the cores of the eddies. <em>Speed</em> shows the fast
+        cores and the still walls. The viscosity is set to $\eta = 0.003$ on a box ten wide, which puts
+        the cell Reynolds number near 20: enough for the sheets to roll up, not so much that the grid
+        cannot follow them.
       </p>
-      <p>
-        $$\mathbf{u}^* = \mathbf{u}^n + \Delta t\,\mathbf{f}(\mathbf{u}^n), \qquad
-        \nabla^2 \phi = \frac{1}{\Delta t}\nabla \cdot \mathbf{u}^*, \qquad
-        \mathbf{u}^{n+1} = \mathbf{u}^* - \nabla \phi$$
-      </p>
-
-      <h2>On the GPU</h2>
-      <p>
-        The solver used to be threaded Julia on the CPU, and a $128^3$ grid took more than five
-        seconds a step, nearly all of it in the pressure solve. Every update is now a
-        KernelAbstractions kernel, so one copy of the code runs on CPU threads or on an NVIDIA card
-        through CUDA.jl, chosen with <code>--backend gpu</code>. The fields stay on the card and come
-        back only when a snapshot is written. A step on the RTX&nbsp;2080&nbsp;Ti takes 0.44&nbsp;s in
-        double precision and 0.21&nbsp;s in single, twelve and twenty-six times faster than before, so
-        each run below took between three and a half and seven and a half minutes. The CPU and GPU
-        paths agree to about $10^{-14}$.
-      </p>
-      <p>
-        One thing changed in the scheme on the way. The old advection loop updated the velocity in
-        place, so a face could read neighbours that had already moved on this step. Each face now
-        reads the velocities from the start of the step, which is what the equation above says and
-        what lets every face update at once. The two versions drift about 2% apart over twenty steps.
-        The pressure solve is still plain Jacobi iteration, capped at 1,000 sweeps a step, and still
-        most of the time; a multigrid solve would be the next big saving.
-      </p>
-
-      <div class="videogrid">
-        <figure>
-          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-taylorgreen-poster.jpg"
-                 aria-label="A Taylor-Green vortex breaking down">
-            <source src="resources/juliaeuler/je-taylorgreen-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
-            <source src="resources/juliaeuler/je-taylorgreen.mp4" type="video/mp4">
-          </video>
-          <figcaption>
-            The Taylor&ndash;Green vortex: eight smooth counter-rotating cells that stretch and tangle
-            into thin tubes. The enstrophy, the total squared vorticity, rises by more than half as the
-            tubes form, while the energy drains away through the viscosity.
-          </figcaption>
-        </figure>
-        <figure>
-          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-leapfrog-poster.jpg"
-                 aria-label="A slice through two vortex rings travelling one behind the other">
-            <source src="resources/juliaeuler/je-leapfrog-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
-            <source src="resources/juliaeuler/je-leapfrog.mp4" type="video/mp4">
-          </video>
-          <figcaption>
-            Two rings on one axis, cut down the middle so each shows as a pair of cores. The ring in
-            front pulls the one behind inwards, so it shrinks, speeds up and slips inside. The clip stops
-            there: soon after, the central differences start to ripple on the axis.
-          </figcaption>
-        </figure>
-        <figure>
-          <video controls autoplay loop muted playsinline preload="metadata" poster="resources/juliaeuler/je-offset-poster.jpg"
-                 aria-label="Two vortex rings colliding slightly off centre">
-            <source src="resources/juliaeuler/je-offset-av1.mp4" type='video/mp4; codecs="av01.0.08M.10"'>
-            <source src="resources/juliaeuler/je-offset.mp4" type="video/mp4">
-          </video>
-          <figcaption>
-            Two rings head on, with their axes a little apart. Each tilts towards the other as they
-            meet, and the pair widens and carries on together.
-          </figcaption>
-        </figure>
       </div>
+
+      <p>
+        The pressure solve now stops when the residual has fallen a thousandfold, rather than running a
+        fixed 1,000 sweeps, which is what made the long runs affordable: 5,000 steps at $192^3$ take
+        under three minutes on the GPU.
 
       <p>
         There is no build step. The solver is a few Julia files, and the cases are in
